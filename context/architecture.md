@@ -31,6 +31,7 @@ Backups: branches `backup/pre-overhaul-2026-11-14` (site before the overhaul, 04
 ## Invariants
 
 - Partner events (`kind=represented`): published only with `materials_permission`; `official_url` is cleared on save; organiser name and links never rendered.
+- Partner event materials (`TradeFairMaterial`): shown only when `contacts_removed` is ticked; files must be TradeGate editions without organiser phones, emails, websites, QR codes, social media or company names. Application forms and contracts stay off the website.
 - German fairs: link to the official site only if `official_url` is set, otherwise "Official link not available".
 - Contact form: every valid enquiry is saved; email failure never loses the enquiry; emails stay English.
 - Translations happen on finished HTML; scripts, styles, JSON-LD and `translate="no"` elements are never touched. Admin, static, media, sitemap are never translated.

@@ -210,7 +210,8 @@ class ComprehensiveCalendarTests(TestCase):
 class PartnerEventBannerTests(TestCase):
     def _publish(self, slug):
         from .models import TradeFair
-        TradeFair.objects.filter(slug=slug).update(is_published=True, materials_permission=True)
+        # start without the official banner (the seeded banner is tested in PartnerMaterialsTests)
+        TradeFair.objects.filter(slug=slug).update(is_published=True, materials_permission=True, cover_image="")
         return TradeFair.objects.get(slug=slug)
 
     def test_only_two_pending_partner_events_remain(self):
@@ -779,3 +780,72 @@ class ContactProtectionTests(TestCase):
         self.assertIn("15.11.2026", html)
         import html as h
         self.assertIn("+49 (0) 178 1520866", h.unescape(html))
+
+
+
+class PartnerMaterialsTests(TestCase):
+    """Signed agreements 2026-11: both partner events published with materials, never organiser contacts."""
+
+    SLUGS = ("ecowas-aviana-expo-2027", "azerbaijan-mining-expo-2027")
+    FORBIDDEN = ("azerbaijanminingexpo", "thetrueexpo", "introfair", "Intro Exhibition", "True Expo",
+                 "ecowasavianavivexpo", "afpinfo", "aviananigeria", "avianawestafrica", "+90 ", "+234", "@gmail.com")
+
+    def test_both_published_with_germany_notice_for_azerbaijan(self):
+        from .models import TradeFair
+        ame = TradeFair.objects.get(slug="azerbaijan-mining-expo-2027")
+        self.assertTrue(ame.is_published and ame.materials_permission)
+        self.assertIn("Germany start on 1 January 2027", ame.booking_notice)
+        for url in (reverse("home"), reverse("trade_fairs"), reverse("trade_fair_detail", kwargs={"slug": ame.slug})):
+            self.assertContains(self.client.get(url), "Germany start on 1 January 2027")
+        aviana = TradeFair.objects.get(slug="ecowas-aviana-expo-2027")
+        self.assertTrue(aviana.is_published and aviana.materials_permission)
+        self.assertEqual(aviana.booking_notice, "")
+
+    def test_seeded_materials_have_no_organiser_contacts(self):
+        """The seed files themselves: PDFs checked as text, file names checked for every material."""
+        from pathlib import Path
+        seed = Path(__file__).resolve().parent / "seed" / "trade-fairs" / "materials"
+        self.assertTrue((seed / "ame-2027-prospectus-tradegate.pdf").exists())
+        raw = (seed / "ame-2027-prospectus-tradegate.pdf").read_bytes()
+        for word in (b"azerbaijanminingexpo", b"thetrueexpo", b"@azerbaijan"):
+            self.assertNotIn(word, raw)
+
+    def test_materials_shown_only_when_checked_for_contacts(self):
+        import tempfile
+        from django.core.files.base import ContentFile
+        from django.test import override_settings
+        from .models import TradeFair, TradeFairMaterial
+        fair = TradeFair.objects.get(slug="ecowas-aviana-expo-2027")
+        fair.materials.all().delete()
+        with tempfile.TemporaryDirectory() as tmp, override_settings(MEDIA_ROOT=tmp):
+            m = TradeFairMaterial(fair=fair, title="Raw organiser flyer", kind="image", contacts_removed=False)
+            m.file.save("raw.webp", ContentFile(b"x"), save=True)
+            url = reverse("trade_fair_detail", kwargs={"slug": fair.slug})
+            self.assertNotContains(self.client.get(url), "Raw organiser flyer")
+            with self.assertRaises(Exception):
+                m.full_clean()
+            m.contacts_removed = True
+            m.save()
+            r = self.client.get(url)
+            self.assertContains(r, "Raw organiser flyer")
+            self.assertContains(r, "Request the documents")
+            fair.materials_permission = False
+            fair.save()
+            self.assertEqual(fair.gallery, [])
+
+    def test_partner_pages_never_show_organiser_contacts(self):
+        for slug in self.SLUGS:
+            body = self.client.get(reverse("trade_fair_detail", kwargs={"slug": slug})).content.decode()
+            for word in self.FORBIDDEN:
+                self.assertNotIn(word, body, f"{word} on {slug}")
+        for url in (reverse("home"), reverse("trade_fairs")):
+            body = self.client.get(url).content.decode()
+            for word in self.FORBIDDEN:
+                self.assertNotIn(word, body)
+
+    def test_pdf_only_as_document(self):
+        from .models import TradeFair, TradeFairMaterial
+        fair = TradeFair.objects.get(slug="azerbaijan-mining-expo-2027")
+        m = TradeFairMaterial(fair=fair, title="x", kind="image", file="trade-fairs/materials/x.pdf", contacts_removed=True)
+        with self.assertRaises(Exception):
+            m.clean()

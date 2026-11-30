@@ -380,6 +380,12 @@ class TradeFair(TimeStampedModel):
         help_text="Short note shown under the packages (currency, VAT, validity).",
     )
 
+    booking_notice = models.CharField(
+        max_length=260, blank=True, default="",
+        help_text="Partner events: an important booking condition from the agreement, shown prominently on the event page and cards, "
+                  "e.g. 'Sales activities for companies based in Germany start on 1 January 2027.' Leave empty if none.",
+    )
+
     is_published = models.BooleanField(
         default=False,
         help_text="Partner events: tick only once the organiser has given written permission to list the event.",
@@ -464,10 +470,78 @@ class TradeFair(TimeStampedModel):
     def show_logo(self):
         return bool(self.logo) and (self.materials_permission or not self.is_represented)
 
+    def _public_materials(self, kind):
+        if not (self.is_represented and self.materials_permission):
+            return []
+        return [m for m in self.materials.all() if m.kind == kind and m.is_public and m.contacts_removed and m.file]
+
+    @property
+    def gallery(self):
+        return self._public_materials("image")
+
+    @property
+    def floor_plans(self):
+        return self._public_materials("floor_plan")
+
+    @property
+    def documents(self):
+        return [m for m in self._public_materials("document") if m.is_pdf]
+
     @property
     def place_label(self):
         return ", ".join([p for p in [self.city, self.country] if p])
 
+
+
+class TradeFairMaterial(TimeStampedModel):
+    """Organiser materials shown on a partner event page (images, floor plans, documents)."""
+
+    KIND_IMAGE = "image"
+    KIND_FLOOR_PLAN = "floor_plan"
+    KIND_DOCUMENT = "document"
+    KIND_CHOICES = [
+        (KIND_IMAGE, "Image (flyer, photo, price page)"),
+        (KIND_FLOOR_PLAN, "Floor plan"),
+        (KIND_DOCUMENT, "Document to download (PDF)"),
+    ]
+
+    fair = models.ForeignKey(TradeFair, on_delete=models.CASCADE, related_name="materials")
+    title = models.CharField(max_length=120)
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default=KIND_IMAGE)
+    file = models.FileField(
+        upload_to="trade-fairs/materials/",
+        validators=[FileExtensionValidator(["png", "jpg", "jpeg", "webp", "pdf"])],
+        help_text="Images: JPG, PNG or WebP. Documents: PDF.",
+    )
+    contacts_removed = models.BooleanField(
+        default=False,
+        verbose_name="Organiser contacts removed",
+        help_text="Tick only after checking every page: no organiser phone numbers, emails, websites, QR codes, "
+                  "social media or company names. Materials are never shown on the website until this is ticked.",
+    )
+    is_public = models.BooleanField(default=True, verbose_name="Show on website")
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        verbose_name = "Event material"
+        verbose_name_plural = "Event materials"
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def is_pdf(self):
+        return str(self.file.name).lower().endswith(".pdf")
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.is_public and not self.contacts_removed:
+            raise ValidationError({"contacts_removed": "Check the file for organiser contacts and tick this box before showing it on the website."})
+        if self.file and self.kind == self.KIND_DOCUMENT and not self.is_pdf:
+            raise ValidationError({"file": "Documents must be PDF files."})
+        if self.file and self.kind != self.KIND_DOCUMENT and self.is_pdf:
+            raise ValidationError({"kind": "PDF files can only be added as 'Document to download'."})
 
 
 class ServicePackage(TimeStampedModel):

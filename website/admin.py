@@ -18,6 +18,7 @@ from .models import (
     LegalPage,
     TradeFairOpportunity,
     TradeFair,
+    TradeFairMaterial,
     ServicePackage,
     TeamProfile,
     Inquiry,
@@ -216,6 +217,18 @@ class InquiryAdmin(admin.ModelAdmin):
 
 
 
+class TradeFairMaterialInline(admin.TabularInline):
+    model = TradeFairMaterial
+    extra = 1
+    fields = ("title", "kind", "file", "contacts_removed", "is_public", "order")
+    verbose_name = "Event material"
+    verbose_name_plural = (
+        "Partner events only: materials shown on the event page (flyers, floor plans, brochures). "
+        "Before ticking 'Organiser contacts removed', check every page: no organiser phone, email, website, QR code, "
+        "social media or company name. Application forms and contracts stay off the website: we send them on request."
+    )
+
+
 @admin.register(TradeFair)
 class TradeFairAdmin(admin.ModelAdmin):
     list_display = ("name", "kind", "start_date", "end_date", "city", "is_published", "show_in_carousel")
@@ -229,7 +242,7 @@ class TradeFairAdmin(admin.ModelAdmin):
         ("Content (our own words)", {"fields": ("sectors", "summary", "description", "who_should_exhibit", "who_should_visit", "how_we_help")}),
         ("Partner events only: role and permission", {
             "description": "Only tick 'materials permission' once the organiser has confirmed in writing that we may show their event, logo and materials. Partner events stay hidden on the website until both 'materials permission' and 'published' are ticked.",
-            "fields": ("our_role", "materials_permission"),
+            "fields": ("our_role", "materials_permission", "booking_notice"),
         }),
         ("Partner events only: logo and banner", {
             "description": "Cover image = the organiser's official banner (wide image, about 1600 × 600 px). While it is empty, the website shows a branded placeholder with the event logo, dates and an 'Official banner coming soon' ribbon. Upload the banner here and it replaces the placeholder automatically.",
@@ -241,6 +254,7 @@ class TradeFairAdmin(admin.ModelAdmin):
         }),
     )
     list_display = ("name", "kind", "start_date", "city", "is_published", "materials_permission", "show_in_carousel")
+    inlines = [TradeFairMaterialInline]
 
 
 @admin.register(ServicePackage)
