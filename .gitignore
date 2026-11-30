@@ -55,3 +55,7 @@ htmlcov/
 *_gh_actions.pub
 *.pem
 *.key
+
+# Partner brochures are protected files: never in Git (the repository is public).
+# Upload them in admin as "Protected PDF".
+website/seed/**/*.pdf

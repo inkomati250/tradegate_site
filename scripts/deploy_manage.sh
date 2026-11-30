@@ -47,6 +47,9 @@ ls -1t "$BACKUP_DIR"/db-* 2>/dev/null | tail -n +21 | xargs -r rm -f
 # 2. Checks, migrations, static files.
 "$PY" manage.py makemigrations --check --dry-run
 "$PY" manage.py check --deploy
+# Protected brochures live outside the public media folder (never served by nginx).
+PRIVATE_DIR="${DJANGO_PRIVATE_MEDIA_ROOT:-/srv/tradegate/private}"
+mkdir -p "$PRIVATE_DIR/partner-documents" && chmod 2770 "$PRIVATE_DIR" "$PRIVATE_DIR/partner-documents" || echo "Note: could not prepare $PRIVATE_DIR"
 "$PY" manage.py migrate --noinput
 "$PY" manage.py collectstatic --noinput
 "$PY" manage.py shell -c "from website.models import TradeFair as T; print('Trade fairs published:', T.objects.filter(is_published=True).count())"

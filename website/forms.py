@@ -467,3 +467,70 @@ class PartnerPoolForm(forms.Form):
         if any(gibberish(cd.get(k, "")) for k in ("company_name", "offering", "seeking", "contact_name")):
             reasons.append("gibberish")
         return reasons
+
+
+STAND_SIZE_CHOICES = [
+    ("", "Select"),
+    ("not_sure", "Not sure yet"),
+    ("small", "Small stand (9–12 m²)"),
+    ("medium", "Medium stand (18–36 m²)"),
+    ("large", "Large stand or space only (36 m² and more)"),
+    ("sponsorship", "Sponsorship or branding"),
+    ("visit", "Visiting only"),
+]
+
+
+class BrochureRequestForm(forms.Form):
+    """Short lead form on partner event pages: the brochure comes by personal link."""
+
+    website_url = forms.CharField(required=False, widget=forms.TextInput(attrs={"autocomplete": "off", "tabindex": "-1", "class": "sr-only", "aria-hidden": "true"}))
+    form_started_at = forms.CharField(required=False, widget=forms.HiddenInput())
+
+    full_name = forms.CharField(label="Your name", max_length=120,
+        error_messages={"required": "Please enter your name."},
+        widget=forms.TextInput(attrs={"autocomplete": "name", "placeholder": "Full name"}))
+    company_name = forms.CharField(label="Company", max_length=160,
+        error_messages={"required": "Please enter your company name."},
+        widget=forms.TextInput(attrs={"autocomplete": "organization", "placeholder": "Company name"}))
+    email = forms.EmailField(label="Business email",
+        error_messages={"required": "Please enter your email address.", "invalid": "Please enter a valid email address."},
+        widget=forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "you@company.com"}))
+    country = forms.ChoiceField(label="Country where your company is based", choices=COUNTRY_CHOICES,
+        error_messages={"required": "Please select your country."})
+    stand_size = forms.ChoiceField(label="What are you interested in?", choices=STAND_SIZE_CHOICES,
+        error_messages={"required": "Please choose what you are interested in."})
+    phone = forms.CharField(label="Phone / WhatsApp", required=False, max_length=40,
+        widget=forms.TextInput(attrs={"autocomplete": "tel", "placeholder": "+49 …"}))
+    consent = forms.BooleanField(required=True,
+        label="I agree that TradeGate Consultants stores these details and contacts me about this event. The brochure is for my company's own use.",
+        error_messages={"required": "Please agree so that we can send you the brochure."})
+
+    def __init__(self, *args, **kwargs):
+        initial = kwargs.setdefault("initial", {})
+        initial.setdefault("form_started_at", new_form_stamp())
+        super().__init__(*args, **kwargs)
+
+    def clean_website_url(self):
+        if (self.cleaned_data.get("website_url") or "").strip():
+            raise forms.ValidationError("Spam detected.")
+        return ""
+
+    def clean_form_started_at(self):
+        return check_form_stamp((self.cleaned_data.get("form_started_at") or "").strip())
+
+    def clean_email(self):
+        return (self.cleaned_data.get("email") or "").strip().lower()
+
+    def is_business_email(self):
+        domain = (self.cleaned_data.get("email") or "").rsplit("@", 1)[-1]
+        return domain not in FREE_EMAIL_DOMAINS
+
+    def suspicious_reasons(self):
+        cd = self.cleaned_data
+        text = " ".join(str(cd.get(k, "")) for k in ("full_name", "company_name")).lower()
+        reasons = [f"keyword:{k}" for k in SUSPICIOUS_KEYWORDS if k in text]
+        if re.search(r"https?://|www\.", text):
+            reasons.append("link_in_name")
+        if any(gibberish(cd.get(k, "")) for k in ("full_name", "company_name")):
+            reasons.append("gibberish")
+        return reasons

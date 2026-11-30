@@ -1,3 +1,4 @@
+from django.core.files.storage import FileSystemStorage
 from django.db import models
 from django.core.validators import FileExtensionValidator, MinLengthValidator, URLValidator
 from django.core.exceptions import ValidationError
@@ -297,6 +298,17 @@ class Inquiry(TimeStampedModel):
 
     is_handled = models.BooleanField(default=False)
 
+    SOURCE_CONTACT = "contact"
+    SOURCE_MATERIALS = "materials"
+    source = models.CharField(
+        max_length=20, blank=True, default=SOURCE_CONTACT,
+        choices=[(SOURCE_CONTACT, "Contact form"), (SOURCE_MATERIALS, "Brochure request (partner event)")],
+    )
+    trade_fair = models.ForeignKey(
+        "TradeFair", null=True, blank=True, on_delete=models.SET_NULL, related_name="inquiries",
+        help_text="Partner event the request came from.",
+    )
+
     def __str__(self):
         return f"{self.full_name} — {self.subject}"
 
@@ -378,6 +390,12 @@ class TradeFair(TimeStampedModel):
         max_length=260, blank=True,
         default="Prices are set by the organiser. Our fee is paid by the organiser, so booking through us does not add to your price.",
         help_text="Short note shown under the packages (currency, VAT, validity).",
+    )
+
+    booking_notice = models.CharField(
+        max_length=260, blank=True, default="",
+        help_text="Partner events: an important booking condition from the agreement, shown prominently on the event page and cards, "
+                  "e.g. 'Sales activities for companies based in Germany start on 1 January 2027.' Leave empty if none.",
     )
 
     is_published = models.BooleanField(
@@ -464,10 +482,143 @@ class TradeFair(TimeStampedModel):
     def show_logo(self):
         return bool(self.logo) and (self.materials_permission or not self.is_represented)
 
+    def _public_materials(self, kind):
+        if not (self.is_represented and self.materials_permission):
+            return []
+        out = []
+        for m in self.materials.all():
+            if m.kind == kind and m.is_public and m.contacts_removed:
+                if (m.private_file if kind == "document" else m.file):
+                    out.append(m)
+        return out
+
+    @property
+    def viewer_items(self):
+        """Images first, then floor plans: one image viewer on the event page."""
+        return self.gallery + self.floor_plans
+
+    @property
+    def gallery(self):
+        return self._public_materials("image")
+
+    @property
+    def floor_plans(self):
+        return self._public_materials("floor_plan")
+
+    @property
+    def documents(self):
+        return self._public_materials("document")
+
     @property
     def place_label(self):
         return ", ".join([p for p in [self.city, self.country] if p])
 
+
+
+class PrivateStorage(FileSystemStorage):
+    """Files outside the public media folder (PRIVATE_MEDIA_ROOT): nginx never serves them, they have no URL."""
+
+    @property
+    def base_location(self):
+        from django.conf import settings
+        return settings.PRIVATE_MEDIA_ROOT
+
+    @property
+    def location(self):
+        import os
+        return os.path.abspath(self.base_location)
+
+    @property
+    def base_url(self):
+        return None
+
+    def url(self, name):
+        return "#protected-file"  # no public URL; admin shows the file name only
+
+
+def private_storage():
+    return PrivateStorage()
+
+
+class TradeFairMaterial(TimeStampedModel):
+    """Organiser materials shown on a partner event page (images, floor plans, documents)."""
+
+    KIND_IMAGE = "image"
+    KIND_FLOOR_PLAN = "floor_plan"
+    KIND_DOCUMENT = "document"
+    KIND_CHOICES = [
+        (KIND_IMAGE, "Image (flyer, photo, price page)"),
+        (KIND_FLOOR_PLAN, "Floor plan"),
+        (KIND_DOCUMENT, "Document, protected (PDF, sent by personal link)"),
+    ]
+
+    fair = models.ForeignKey(TradeFair, on_delete=models.CASCADE, related_name="materials")
+    title = models.CharField(max_length=120)
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default=KIND_IMAGE)
+    file = models.FileField(
+        upload_to="trade-fairs/materials/", blank=True, default="",
+        validators=[FileExtensionValidator(["png", "jpg", "jpeg", "webp"])],
+        verbose_name="Image",
+        help_text="Images and floor plans: JPG, PNG or WebP, ideally with our watermark. Shown on the page in the image viewer.",
+    )
+    private_file = models.FileField(
+        upload_to="partner-documents/", blank=True, default="", storage=private_storage,
+        validators=[FileExtensionValidator(["pdf"])],
+        verbose_name="Protected PDF",
+        help_text="Documents only (brochure, prospectus). Stored outside the public website: visitors receive it only "
+                  "through a personal download link after leaving their details, stamped with their company name.",
+    )
+    contacts_removed = models.BooleanField(
+        default=False,
+        verbose_name="Organiser contacts removed",
+        help_text="Tick only after checking every page: no organiser phone numbers, emails, websites, QR codes, "
+                  "social media or company names. Materials are never shown on the website until this is ticked.",
+    )
+    is_public = models.BooleanField(default=True, verbose_name="Show on website")
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        verbose_name = "Event material"
+        verbose_name_plural = "Event materials"
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def is_document(self):
+        return self.kind == self.KIND_DOCUMENT
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.is_public and not self.contacts_removed:
+            raise ValidationError({"contacts_removed": "Check the file for organiser contacts and tick this box before showing it on the website."})
+        if self.is_document:
+            if not self.private_file:
+                raise ValidationError({"private_file": "Upload the PDF as 'Protected PDF'."})
+            if self.file:
+                raise ValidationError({"file": "Documents are uploaded as 'Protected PDF' only, never as a public image."})
+        else:
+            if not self.file:
+                raise ValidationError({"file": "Upload the image here."})
+            if self.private_file:
+                raise ValidationError({"private_file": "Only documents use 'Protected PDF'. Choose the kind 'Document'."})
+
+
+class DocumentDownload(models.Model):
+    """One download of a protected document through a personal link (no IP stored)."""
+
+    inquiry = models.ForeignKey(Inquiry, on_delete=models.CASCADE, related_name="downloads")
+    material = models.ForeignKey(TradeFairMaterial, on_delete=models.CASCADE, related_name="downloads")
+    downloaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-downloaded_at"]
+        verbose_name = "Brochure download"
+        verbose_name_plural = "Brochure downloads"
+
+    def __str__(self):
+        return f"{self.material} → {self.inquiry.company_name or self.inquiry.email}"
 
 
 class ServicePackage(TimeStampedModel):

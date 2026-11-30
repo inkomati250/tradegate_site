@@ -18,6 +18,12 @@
         {% endif %}
         <h1 class="font-display text-4xl md:text-6xl font-extrabold leading-[1.05] tracking-tight mt-5">{{ fair.name }}</h1>
         <p class="mt-6 text-lg md:text-xl text-white/62 max-w-3xl leading-relaxed">{{ fair.summary }}</p>
+        {% if fair.is_represented and fair.booking_notice %}
+          <div class="mt-6 max-w-3xl flex gap-3 rounded-2xl border border-brand-accent/50 bg-brand-accent/10 px-5 py-4">
+            <svg class="h-5 w-5 mt-0.5 shrink-0 text-brand-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5M12 16.5v.5"/></svg>
+            <p class="text-sm md:text-base font-semibold text-brand-accent leading-relaxed">{{ fair.booking_notice }}</p>
+          </div>
+        {% endif %}
         <div class="mt-8 flex flex-wrap gap-3">
           {% if fair.is_represented %}
             <a href="{% url 'contact' %}?service=exhibit_abroad&fair={{ fair.slug }}#contact-form" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-brand-accent text-[#07111F] font-bold text-sm shadow-glow">Ask about a stand &rarr;</a>
@@ -58,6 +64,9 @@
 </section>
 {% endif %}
 
+{% if fair.is_represented %}
+{% include "website/partials/partner_event_body.html" %}
+{% else %}
 <section class="py-16 md:py-20 max-w-7xl mx-auto px-4 sm:px-6">
   <div class="grid lg:grid-cols-12 gap-10">
     <div class="lg:col-span-7 space-y-8">
@@ -137,4 +146,5 @@
 
   <p class="mt-12 text-xs text-slate-500 leading-relaxed max-w-4xl">{% if fair.is_represented %}Event information{% if fair.materials_permission %}, logo and materials{% endif %} provided by the organiser{% if fair.materials_permission %} and used with permission{% endif %}.{% if fair.our_role %} For this event TradeGate Consultants acts as: {{ fair.our_role }}.{% endif %} Dates and prices are set by the organiser and can change.{% else %}{{ disclaimer }}{% endif %}</p>
 </section>
+{% endif %}
 {% endblock %}

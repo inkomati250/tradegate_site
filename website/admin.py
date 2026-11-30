@@ -18,6 +18,8 @@ from .models import (
     LegalPage,
     TradeFairOpportunity,
     TradeFair,
+    TradeFairMaterial,
+    DocumentDownload,
     ServicePackage,
     TeamProfile,
     Inquiry,
@@ -183,10 +185,24 @@ class TradeFairOpportunityAdmin(admin.ModelAdmin):
 # =========================
 # 5) Inquiries (Ops-ready)
 # =========================
+class DocumentDownloadInline(admin.TabularInline):
+    model = DocumentDownload
+    extra = 0
+    can_delete = False
+    fields = ("material", "downloaded_at")
+    readonly_fields = ("material", "downloaded_at")
+    verbose_name_plural = "Brochure downloads by this contact"
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Inquiry)
 class InquiryAdmin(admin.ModelAdmin):
-    list_display = ("created_at", "full_name", "company_name", "email", "subject", "is_handled")
-    list_filter = ("is_handled", "created_at")
+    list_display = ("created_at", "full_name", "company_name", "email", "country", "source", "trade_fair", "subject", "is_handled")
+    list_filter = ("is_handled", "source", "trade_fair", "created_at")
+    list_select_related = ("trade_fair",)
+    inlines = [DocumentDownloadInline]
     search_fields = ("full_name", "email", "subject", "message", "company_name", "country")
     readonly_fields = ("created_at", "updated_at", "ip_address", "user_agent")
     list_editable = ("is_handled",)
@@ -200,7 +216,7 @@ class InquiryAdmin(admin.ModelAdmin):
         ("Contact", {"fields": ("full_name", "email", "phone", "contact_method")}),
         ("Company", {"fields": ("company_name", "website", "country")}),
         ("Request", {"fields": ("service_interest", "timeline", "budget_range")}),
-        ("Message", {"fields": ("subject", "message", "consent")}),
+        ("Message", {"fields": ("subject", "message", "consent", "source", "trade_fair")}),
         ("System", {"fields": ("created_at", "updated_at", "ip_address", "user_agent")}),
     )
 
@@ -216,6 +232,25 @@ class InquiryAdmin(admin.ModelAdmin):
 
 
 
+class TradeFairMaterialInline(admin.TabularInline):
+    model = TradeFairMaterial
+    extra = 1
+    fields = ("title", "kind", "file", "private_file", "contacts_removed", "is_public", "order", "download_count")
+    readonly_fields = ("download_count",)
+
+    @admin.display(description="Downloads")
+    def download_count(self, obj):
+        return obj.downloads.count() if obj.pk else 0
+    verbose_name = "Event material"
+    verbose_name_plural = (
+        "Partner events only: materials. Images and floor plans appear in the image viewer on the event page. "
+        "Brochures (PDF) go into 'Protected PDF' with kind 'Document': they are never public; visitors get a personal, "
+        "expiring link stamped with their company name after leaving their details (each request is a lead under Inquiries). "
+        "Before ticking 'Organiser contacts removed', check every page: no organiser phone, email, website, QR code, "
+        "social media or company name. Application forms and contracts stay off the website: we send them on request."
+    )
+
+
 @admin.register(TradeFair)
 class TradeFairAdmin(admin.ModelAdmin):
     list_display = ("name", "kind", "start_date", "end_date", "city", "is_published", "show_in_carousel")
@@ -229,7 +264,7 @@ class TradeFairAdmin(admin.ModelAdmin):
         ("Content (our own words)", {"fields": ("sectors", "summary", "description", "who_should_exhibit", "who_should_visit", "how_we_help")}),
         ("Partner events only: role and permission", {
             "description": "Only tick 'materials permission' once the organiser has confirmed in writing that we may show their event, logo and materials. Partner events stay hidden on the website until both 'materials permission' and 'published' are ticked.",
-            "fields": ("our_role", "materials_permission"),
+            "fields": ("our_role", "materials_permission", "booking_notice"),
         }),
         ("Partner events only: logo and banner", {
             "description": "Cover image = the organiser's official banner (wide image, about 1600 × 600 px). While it is empty, the website shows a branded placeholder with the event logo, dates and an 'Official banner coming soon' ribbon. Upload the banner here and it replaces the placeholder automatically.",
@@ -241,6 +276,7 @@ class TradeFairAdmin(admin.ModelAdmin):
         }),
     )
     list_display = ("name", "kind", "start_date", "city", "is_published", "materials_permission", "show_in_carousel")
+    inlines = [TradeFairMaterialInline]
 
 
 @admin.register(ServicePackage)

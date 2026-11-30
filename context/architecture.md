@@ -9,7 +9,7 @@
 
 ## Deployment
 
-`.github/workflows/deploy-prod.yml` on push to `main`: fetch + `reset --hard origin/main`, pip install, then `scripts/deploy_manage.sh` (loads the live settings from `/srv/tradegate/.env`, backs up the live PostgreSQL database `tradegate_db` to `/srv/tradegate/backups/`, `makemigrations --check`, `check --deploy`, `migrate`, `collectstatic`), restart gunicorn, reload nginx. Never run `manage.py` on the server without the live settings: it falls back to development settings and a local SQLite file. Media: `/srv/tradegate/media` (outside the app folder). Static: `/srv/tradegate/staticfiles`.
+`.github/workflows/deploy-prod.yml` on push to `main`: fetch + `reset --hard origin/main`, pip install, then `scripts/deploy_manage.sh` (loads the live settings from `/srv/tradegate/.env`, backs up the live PostgreSQL database `tradegate_db` to `/srv/tradegate/backups/`, `makemigrations --check`, `check --deploy`, `migrate`, `collectstatic`), restart gunicorn, reload nginx. Never run `manage.py` on the server without the live settings: it falls back to development settings and a local SQLite file. Media: `/srv/tradegate/media` (outside the app folder, public via nginx). Protected files: `/srv/tradegate/private` (`PRIVATE_MEDIA_ROOT`, never served by nginx; created by `deploy_manage.sh`). Static: `/srv/tradegate/staticfiles`.
 
 **Pushing to `main` = going live.** Only with the owner's go-ahead.
 
@@ -31,6 +31,9 @@ Backups: branches `backup/pre-overhaul-2026-11-14` (site before the overhaul, 04
 ## Invariants
 
 - Partner events (`kind=represented`): published only with `materials_permission`; `official_url` is cleared on save; organiser name and links never rendered.
+- Partner event materials (`TradeFairMaterial`): shown only when `contacts_removed` is ticked; files must be TradeGate editions without organiser phones, emails, websites, QR codes, social media or company names. Images/floor plans: public `file` (watermarked). Brochures: `private_file` (PrivateStorage, no URL), delivered only by `brochure_download` (`/brochure/<signed token>/`, `website/brochures.py`): token = inquiry + material, 14 days, 10 downloads, every page stamped with company/email via pypdf, each download logged in `DocumentDownload` (no IP). `/brochure/` is disallowed in robots.txt. Application forms and contracts stay off the website.
+- The GitHub repository is public: never commit brochures, contracts or anything organiser-confidential (`website/seed/**/*.pdf` is git-ignored). Upload protected PDFs in admin.
+- Partner event page (`partials/partner_event_body.html`) is separate from German calendar pages; German fair pages are unchanged.
 - German fairs: link to the official site only if `official_url` is set, otherwise "Official link not available".
 - Contact form: every valid enquiry is saved; email failure never loses the enquiry; emails stay English.
 - Translations happen on finished HTML; scripts, styles, JSON-LD and `translate="no"` elements are never touched. Admin, static, media, sitemap are never translated.

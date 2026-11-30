@@ -146,6 +146,9 @@ MEDIA_URL = "/media/"
 STATICFILES_DIRS = [BASE_DIR / "website" / "static"]
 STATIC_ROOT = env("DJANGO_STATIC_ROOT", "/srv/tradegate/staticfiles")
 MEDIA_ROOT = env("DJANGO_MEDIA_ROOT", "/srv/tradegate/media")
+# Protected files (partner event brochures): outside MEDIA_ROOT, so nginx never serves them.
+# They are only delivered through personal, signed, expiring download links.
+PRIVATE_MEDIA_ROOT = env("DJANGO_PRIVATE_MEDIA_ROOT", "/srv/tradegate/private")
 
 STATICFILES_FINDERS = [
     "django.contrib.staticfiles.finders.FileSystemFinder",

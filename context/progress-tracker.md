@@ -1,6 +1,6 @@
 # TradeGate Website — Progress Tracker
 
-Last updated: 2026-11-15 · Owner: Ivan Nkomati
+Last updated: 2026-11-30 · Owner: Ivan Nkomati
 
 Update after every meaningful change. Record evidence; do not turn plans into completion claims.
 
@@ -27,6 +27,17 @@ Live on `main` (deploy 2026-11-14 08:06, commit 61fda3f). Live PostgreSQL now at
 - **MAIL-001** (2026-11-15, owner request): info@tradegateconsultants.com replaces ivan.nkomati@tradegateconsultants.com in all stored website text (privacy policy, Impressum, any settings), migration 0030. Phone number in Impressum kept (owner decision: § 5 DDG needs email plus a second fast channel).
 
 - **PRIV-002** (2026-11-15): phone numbers and email addresses on legal pages, footer and About are written as HTML character codes (people see/copy them normally; harvesting bots don't find them); WhatsApp number no longer in page source (base64 in script, QR as image); new `/whatsapp/` page (noindex) for email signatures. Email signature images hosted at /static/website/email/.
+
+## Live 2026-11-30 (owner go-ahead "update GitHub and the server")
+
+- **EVT-002 Partner agreements signed; event materials** (owner request 2026-11-30). Gmail evidence: Aviana countersigned by us 23 Nov, prices confirmed unchanged 25 Nov, approved materials 27 Nov; Azerbaijan agency agreement countersigned 30 Nov (Germany from 1 Jan 2027), organiser allows listing now if the page says German sales start 1 Jan 2027.
+  - `TradeFair.booking_notice` shown on the event page, lead card, home partner cards and calendar cards. Azerbaijan: "Sales activities for companies based in Germany start on 1 January 2027. Companies from other countries can book now."
+  - `TradeFairMaterial` (admin inline): images/floor plans (public, watermarked) and protected PDFs; shown only with materials permission AND "Organiser contacts removed".
+  - Migrations 0031 (schema: materials, downloads, Inquiry.source/trade_fair, booking_notice) + 0032 (seed: publish both, Azerbaijan notice, official banners, watermarked images; idempotent, read-only-media tolerant).
+  - Materials are TradeGate editions: organiser contact page replaced, website footers, cover logos/social row, links, PDF structure tree/metadata removed (all objects/streams checked); floor plans cropped above organiser contacts; Aviana QR replaced by "Stand bookings via TradeGate", contact bar cropped. Not used: Aviana brochure (61 MB), Aviana video, both application forms (bank details).
+- **LEAD-001 Protected brochure + compact partner page** (owner request 2026-11-30): tabs, image viewer with full-screen view, sticky lead form, mobile "Get the brochure" bar; brochure request creates an Inquiry (source "Brochure request", event linked), emails us (Germany note when relevant) and the company (5 languages) with a personal signed link (14 days, 10 downloads); PDF stamped per company (pypdf, new dependency) and logged; PDFs in PRIVATE_MEDIA_ROOT, never in Git (public repo). Expired-link page; `/brochure/` disallowed in robots.txt. German fair pages unchanged. 91 tests pass.
+  - **Owner to do:** upload the Azerbaijan prospectus once in admin (Trade fairs → Azerbaijan Mining Expo 2027 → Event materials → kind "Document", file under "Protected PDF", tick "Organiser contacts removed"). Until then requests are answered personally ("we send within one working day").
+  - Privacy policy does not yet mention brochure requests explicitly (contact-form section covers storing enquiries); owner to decide on wording.
 
 ## Completed (all live)
 

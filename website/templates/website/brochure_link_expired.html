@@ -1,0 +1,16 @@
+{% extends "website/base.html" %}
+{% block content %}
+<section class="bg-[#07111F] text-white">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-20 md:py-28 text-center">
+    <span class="inline-block text-xs font-bold text-brand-accent uppercase tracking-[0.22em] mb-4">Personal download link</span>
+    <h1 class="font-display text-3xl md:text-5xl font-extrabold tracking-tight">This link has expired</h1>
+    <p class="mt-5 text-white/65 text-lg leading-relaxed">Brochure links are personal and valid for a limited time. Request a new link in a few seconds, or write to us and we send it to you directly.</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      {% if fair %}
+        <a href="{% url 'trade_fair_detail' slug=fair.slug %}#get-brochure" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-brand-accent text-[#07111F] font-bold text-sm">Request a new link &rarr;</a>
+      {% endif %}
+      <a href="{% url 'contact' %}?service=exhibit_abroad#contact-form" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl border border-white/15 bg-white/5 text-sm">Contact us</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

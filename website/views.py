@@ -1,3 +1,4 @@
+import io
 import json
 
 from .seo import breadcrumbs, faq_pairs_from_html, faq_schema
@@ -13,13 +14,13 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from .content import DEFAULT_OPPORTUNITIES, FAIR_CATEGORIES, FAIR_DISCLAIMER, fair_categories, FOUNDER, PRICING_NOTE, SERVICE_NAV, SERVICE_PAGES
-from .forms import InquiryForm, PartnerPoolForm
+from .forms import BrochureRequestForm, InquiryForm, PartnerPoolForm, STAND_SIZE_CHOICES
 from datetime import date, timedelta
 
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.utils import timezone
 
-from .models import PartnerProfile, SiteSettings, Service, Industry, ProcessStep, LegalPage, Inquiry, ServicePackage, TeamProfile, TradeFair, TradeFairOpportunity
+from .models import DocumentDownload, TradeFairMaterial, PartnerProfile, SiteSettings, Service, Industry, ProcessStep, LegalPage, Inquiry, ServicePackage, TeamProfile, TradeFair, TradeFairOpportunity
 
 logger = logging.getLogger(__name__)
 
@@ -157,10 +158,89 @@ def _fair_schema(request, fair):
     return json.dumps(data)
 
 
+def _brochure_request(request, fair, form):
+    """Valid brochure request: save the lead, email us, email the requester their personal links.
+    Returns the state shown on the page: 'sent' (links emailed) or 'manual' (we follow up personally)."""
+    from . import brochures, i18n
+
+    cd = form.cleaned_data
+    reasons = form.suspicious_reasons() + _is_rate_limited(request, cd["email"])
+    if reasons:
+        logger.warning("Suspicious brochure request suppressed: reasons=%s email=%s fair=%s", reasons, cd["email"], fair.slug)
+        return "sent"  # silent success: bots learn nothing
+
+    interest = dict(STAND_SIZE_CHOICES).get(cd["stand_size"], cd["stand_size"])
+    business = form.is_business_email()
+    in_germany = (cd["country"] or "").strip().lower() in {"germany", "deutschland"}
+    notes = []
+    if fair.booking_notice:
+        notes.append(f"Booking notice: {fair.booking_notice}")
+    if in_germany and fair.booking_notice and "Germany" in fair.booking_notice:
+        notes.append("NOTE: company based in Germany. Follow the booking notice above (preliminary talks only until the start date).")
+    inquiry = Inquiry.objects.create(
+        full_name=cd["full_name"], email=cd["email"], company_name=cd["company_name"], country=cd["country"],
+        phone=cd.get("phone", "") or "", consent=True,
+        subject=f"Brochure request: {fair.name}"[:160],
+        message=(f"Brochure request for {fair.name}.\nInterested in: {interest}\n"
+                 f"Business email: {'yes' if business else 'no (free email provider)'}\n" + "\n".join(notes)),
+        service_interest="exhibit_abroad", source=Inquiry.SOURCE_MATERIALS, trade_fair=fair,
+        ip_address=_get_client_ip(request) or None, user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:255],
+    )
+
+    docs = fair.documents
+    links = [(d.title, request.build_absolute_uri(reverse("brochure_download", kwargs={"token": brochures.make_token(inquiry, d)})))
+             for d in docs]
+    lang = getattr(request, "LANGUAGE_CODE", "en") or "en"
+    notice = fair.booking_notice
+    if notice and lang != "en":
+        notice = i18n.load(lang).get(" ".join(notice.split()), notice)
+    subject, body = brochures.requester_email(lang, cd["full_name"], fair.name, links, notice)
+
+    from_email = getattr(settings, "DEFAULT_FROM_EMAIL", "") or "no-reply@tradegateconsultants.com"
+    receiver = getattr(settings, "CONTACT_RECIPIENT_EMAIL", "") or "contact@tradegateconsultants.com"
+    sent_to_requester = False
+    try:
+        EmailMessage(subject=subject, body=body, from_email=from_email, to=[inquiry.email], reply_to=[receiver]).send(fail_silently=False)
+        sent_to_requester = True
+    except Exception:
+        logger.exception("Brochure email to requester failed for inquiry_id=%s", inquiry.id)
+
+    owner_body = (
+        f"New brochure request (lead) for {fair.name}\n\n"
+        f"Name: {inquiry.full_name}\nCompany: {inquiry.company_name}\nEmail: {inquiry.email}"
+        f"{'' if business else '  (free email provider)'}\nCountry: {inquiry.country}\nPhone/WhatsApp: {inquiry.phone or '-'}\n"
+        f"Interested in: {interest}\nLanguage: {lang}\n\n"
+        + ("\n".join(notes) + "\n\n" if notes else "")
+        + (f"Personal download link(s) emailed: {', '.join(t for t, _ in links)} (valid {brochures.LINK_DAYS} days, stamped with the company name).\n"
+           if links and sent_to_requester else
+           "ACTION: send the brochure, prices and application form personally within one working day.\n")
+        + "\nReply to this email to answer the company directly."
+    )
+    try:
+        EmailMessage(subject=f"[TradeGate] Brochure request: {fair.name} — {inquiry.company_name} ({inquiry.country})",
+                     body=owner_body, from_email=from_email, to=[receiver], reply_to=[inquiry.email]).send(fail_silently=False)
+    except Exception:
+        logger.exception("Brochure owner email failed for inquiry_id=%s", inquiry.id)
+    return "sent" if (links and sent_to_requester) else "manual"
+
+
 def trade_fair_detail(request, slug):
     fair = get_object_or_404(TradeFair, slug=slug, is_published=True)
+    lead_form = None
+    if fair.is_represented and fair.materials_permission:
+        if request.method == "POST":
+            lead_form = BrochureRequestForm(request.POST)
+            if lead_form.is_valid():
+                state = _brochure_request(request, fair, lead_form)
+                return redirect(reverse("trade_fair_detail", kwargs={"slug": slug}) + f"?brochure={state}#get-brochure")
+        else:
+            lead_form = BrochureRequestForm()
+    elif request.method == "POST":
+        return redirect("trade_fair_detail", slug=slug)
     others = [f for f in _upcoming_fairs() if f.pk != fair.pk][:3]
     context = {
+        "lead_form": lead_form,
+        "brochure_state": request.GET.get("brochure", "") if request.GET.get("brochure") in ("sent", "manual") else "",
         "fair": fair,
         "others": others,
         "disclaimer": FAIR_DISCLAIMER,
@@ -175,6 +255,46 @@ def trade_fair_detail(request, slug):
                                        (fair.name, reverse("trade_fair_detail", kwargs={"slug": slug}))),
     }
     return render(request, "website/trade_fair_detail.html", context)
+
+
+def brochure_download(request, token):
+    """Personal brochure link: valid for a limited time, stamped with the requester's company, logged."""
+    from django.http import FileResponse
+    from django.utils.text import slugify
+    from . import brochures
+
+    ids = brochures.read_token(token)
+    material = inquiry = None
+    if ids:
+        inquiry = Inquiry.objects.filter(pk=ids[0]).first()
+        material = TradeFairMaterial.objects.select_related("fair").filter(pk=ids[1]).first()
+    usable = (
+        inquiry and material and material.is_document and material.is_public and material.contacts_removed
+        and material.private_file and material.fair.is_published and material.fair.materials_permission
+        and inquiry.trade_fair_id == material.fair_id
+    )
+    if usable and DocumentDownload.objects.filter(inquiry=inquiry, material=material).count() >= brochures.MAX_DOWNLOADS:
+        usable = False
+    if not usable:
+        fair = material.fair if material and material.fair.is_published else None
+        response = render(request, "website/brochure_link_expired.html", {
+            "fair": fair, "page_meta": {"title": "Download link expired", "description": "", "noindex": True},
+        })
+        response["X-Robots-Tag"] = "noindex, nofollow"
+        return response
+    try:
+        with material.private_file.open("rb") as fh:
+            raw = fh.read()
+    except OSError:
+        logger.exception("Protected brochure missing: material_id=%s", material.pk)
+        raise Http404("Brochure not available")
+    data = brochures.stamp_pdf(raw, inquiry.company_name or inquiry.full_name, inquiry.email, f"{material.fair.name}: {material.title}")
+    DocumentDownload.objects.create(inquiry=inquiry, material=material)
+    name = f"{slugify(material.fair.name)}-{slugify(inquiry.company_name or 'brochure')[:40]}.pdf"
+    response = FileResponse(io.BytesIO(data), as_attachment=True, filename=name, content_type="application/pdf")
+    response["Cache-Control"] = "private, no-store"
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 
 def trade_fair_ics(request, slug):

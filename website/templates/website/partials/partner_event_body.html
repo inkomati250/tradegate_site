@@ -1,0 +1,319 @@
+{% comment %}
+Partner event page body (kind=represented). Short page: three tabs, one image viewer, a sticky lead card.
+German calendar listings keep their own body in trade_fair_detail.html.
+Without JavaScript every tab panel is simply shown one after another.
+{% endcomment %}
+<section class="py-12 md:py-16 max-w-7xl mx-auto px-4 sm:px-6">
+  <div class="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+    <div class="lg:col-span-8 min-w-0">
+
+      <div class="pe-tabs sticky top-[72px] z-20 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 bg-[#F7F2EA]/95 backdrop-blur" role="tablist" aria-label="{{ fair.name }}">
+        <div class="flex gap-2 overflow-x-auto no-scrollbar">
+          <a href="#overview" role="tab" data-tab="overview" class="pe-tab">Overview</a>
+          {% if fair.package_list or fair.packages_image %}<a href="#packages" role="tab" data-tab="packages" class="pe-tab">Packages and prices</a>{% endif %}
+          {% if fair.viewer_items or fair.documents %}<a href="#materials" role="tab" data-tab="materials" class="pe-tab">Brochure and floor plan</a>{% endif %}
+        </div>
+      </div>
+
+      {# ---------- Overview ---------- #}
+      <div id="overview" class="pe-panel mt-6 space-y-6" role="tabpanel">
+        {% if fair.description %}
+        <div>
+          <span class="inline-block text-xs font-bold text-brand-copper uppercase tracking-[0.22em] mb-3">About the event</span>
+          <p class="text-slate-700 text-lg leading-relaxed">{{ fair.description }}</p>
+        </div>
+        {% endif %}
+        {% if fair.help_list %}
+        <div class="rounded-3xl bg-[#07111F] text-white p-7">
+          <span class="inline-block text-xs font-bold text-brand-accent uppercase tracking-[0.22em] mb-2">How we help</span>
+          <h2 class="font-display text-2xl font-bold">Exhibit with a contact in Germany</h2>
+          <ul class="mt-5 grid sm:grid-cols-2 gap-3">{% for item in fair.help_list %}<li class="flex gap-3 text-sm text-white/75 leading-relaxed"><svg class="h-4 w-4 mt-0.5 shrink-0 text-brand-accent" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M5 13l4 4L19 7"/></svg>{{ item }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+        <div class="grid md:grid-cols-2 gap-6">
+          {% if fair.exhibit_list %}
+          <div class="rounded-3xl border bg-white p-7 shadow-soft">
+            <h2 class="font-display text-xl font-bold text-[#07111F]">Who should exhibit</h2>
+            <ul class="mt-4 space-y-2">{% for item in fair.exhibit_list %}<li class="flex gap-2 text-sm text-slate-700"><span class="text-brand-copper font-bold">&rarr;</span>{{ item }}</li>{% endfor %}</ul>
+          </div>
+          {% endif %}
+          {% if fair.visit_list %}
+          <div class="rounded-3xl border bg-white p-7 shadow-soft">
+            <h2 class="font-display text-xl font-bold text-[#07111F]">Worth visiting if you are</h2>
+            <ul class="mt-4 space-y-2">{% for item in fair.visit_list %}<li class="flex gap-2 text-sm text-slate-700"><span class="text-brand-copper font-bold">&rarr;</span>{{ item }}</li>{% endfor %}</ul>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# ---------- Packages and prices ---------- #}
+      {% if fair.package_list or fair.packages_image %}
+      <div id="packages" class="pe-panel mt-6" role="tabpanel">
+        <div class="rounded-3xl border bg-white p-7 shadow-soft">
+          <h2 class="font-display text-2xl font-bold text-[#07111F]">Stand and sponsorship packages</h2>
+          {% if fair.packages_image %}
+            <a href="{{ fair.packages_image.url }}" target="_blank" rel="noopener" class="block mt-4 rounded-2xl overflow-hidden border hover:shadow-soft transition">
+              <img src="{{ fair.packages_image.url }}" alt="{{ fair.name }} price list" class="w-full h-auto" loading="lazy">
+            </a>
+            <p class="mt-2 text-xs text-slate-500">Click the price list to open it full size.</p>
+          {% endif %}
+          <div class="mt-4 divide-y">
+            {% for p in fair.package_list %}
+              <div class="py-3 flex items-start justify-between gap-4">
+                <div class="min-w-0"><p class="font-semibold text-[#07111F]">{{ p.name }}</p>{% if p.details %}<p class="text-sm text-slate-500">{{ p.details }}</p>{% endif %}</div>
+                {% if p.price %}<p class="shrink-0 text-right font-display font-bold text-brand-copper whitespace-nowrap">{{ p.price }}</p>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+          <p class="mt-3 text-xs text-slate-500">{% if fair.packages_note %}<span>{{ fair.packages_note }}</span> {% endif %}<span>We confirm availability and the final price before you book.</span></p>
+          <a href="#get-brochure" class="mt-5 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#07111F] text-white font-bold text-sm">Get the full brochure and application form &rarr;</a>
+        </div>
+        {% if fair.brochure %}
+          <p class="mt-4 text-sm"><a href="#get-brochure" class="font-semibold text-brand-copper">Exhibitor brochure (PDF): request it here &rarr;</a></p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {# ---------- Brochure and floor plan ---------- #}
+      {% if fair.viewer_items or fair.documents %}
+      <div id="materials" class="pe-panel mt-6" role="tabpanel">
+        <div class="rounded-3xl border bg-white p-5 sm:p-7 shadow-soft">
+          <span class="inline-block text-xs font-bold text-brand-copper uppercase tracking-[0.22em] mb-2">Event materials</span>
+          <h2 class="font-display text-2xl font-bold text-[#07111F]">Brochure, prices and floor plan</h2>
+          <p class="mt-1 text-sm text-slate-500">Official material from the organiser, shared with permission. Click the image to view it full screen.</p>
+
+          {% with items=fair.viewer_items %}
+          {% if items %}
+          <div class="pe-viewer tg-protect mt-5" data-viewer>
+            <div class="relative rounded-2xl border bg-slate-50 overflow-hidden">
+              <button type="button" class="pe-stage block w-full" data-open aria-label="View full screen">
+                {% for m in items %}
+                  <span class="pe-slide{% if not forloop.first %} hidden{% endif %}" data-slide="{{ forloop.counter0 }}" data-title="{{ m.title }}">
+                    <img src="{{ m.file.url }}" alt="{{ fair.name }}: {{ m.title }}" class="mx-auto max-h-[460px] w-auto object-contain" draggable="false" {% if not forloop.first %}loading="lazy"{% endif %}>
+                  </span>
+                {% endfor %}
+                <span class="absolute inset-0" aria-hidden="true"></span>
+              </button>
+              {% if items|length > 1 %}
+              <button type="button" class="pe-arrow left-3" data-prev aria-label="Previous image">&#8249;</button>
+              <button type="button" class="pe-arrow right-3" data-next aria-label="Next image">&#8250;</button>
+              {% endif %}
+            </div>
+            <div class="mt-3 flex items-center justify-between gap-3 text-sm">
+              <p class="font-semibold text-[#07111F]" data-caption>{{ items.0.title }}</p>
+              <p class="text-slate-400 shrink-0"><span data-index>1</span> / {{ items|length }}</p>
+            </div>
+            {% if items|length > 1 %}
+            <div class="mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              {% for m in items %}
+                <button type="button" class="pe-thumb{% if forloop.first %} is-active{% endif %}" data-go="{{ forloop.counter0 }}" aria-label="{{ m.title }}">
+                  <img src="{{ m.file.url }}" alt="" class="h-full w-full object-cover object-top" draggable="false" loading="lazy">
+                </button>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+          {% endwith %}
+
+          <div class="mt-6 grid sm:grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-[#F7F2EA] p-5">
+              <p class="font-display font-bold text-[#07111F]">{% if fair.documents %}Full brochure (PDF){% else %}Brochure and price list{% endif %}</p>
+              <p class="mt-1 text-sm text-slate-600 leading-relaxed">We send it to you by personal link, together with current stand availability.</p>
+              <a href="#get-brochure" class="mt-3 inline-flex items-center gap-1 text-sm font-bold text-brand-copper">Get the brochure &rarr;</a>
+            </div>
+            <div class="rounded-2xl bg-[#07111F] text-white p-5">
+              <p class="font-display font-bold">Application form and exhibitor contract</p>
+              <p class="mt-1 text-sm text-white/70 leading-relaxed">We send them to you, help you fill them in and submit them to the organiser for you.</p>
+              <a href="{% url 'contact' %}?service=exhibit_abroad&fair={{ fair.slug }}#contact-form" class="mt-3 inline-flex items-center gap-1 text-sm font-bold text-brand-accent">Request the documents &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {# ---------- Lead card ---------- #}
+    <aside class="lg:col-span-4 lg:sticky lg:top-24">
+      <div id="get-brochure" class="scroll-mt-28 rounded-[2rem] border-2 border-brand-accent/60 bg-white p-6 md:p-7 shadow-soft">
+        {% if brochure_state %}
+          <div class="text-center py-4">
+            <span class="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <h2 class="mt-4 font-display text-2xl font-bold text-[#07111F]">Thank you</h2>
+            {% if brochure_state == "sent" %}
+              <p class="mt-2 text-sm text-slate-600 leading-relaxed">We have emailed you a personal download link. Please also check your spam folder. We will be in touch about stands and availability.</p>
+            {% else %}
+              <p class="mt-2 text-sm text-slate-600 leading-relaxed">We have your request and will send you the brochure, prices and application form personally within one working day.</p>
+            {% endif %}
+            <a href="{% url 'contact' %}?service=exhibit_abroad&fair={{ fair.slug }}#contact-form" class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand-copper">Ask about a stand now &rarr;</a>
+          </div>
+        {% elif not lead_form %}
+          <h2 class="font-display text-2xl font-bold text-[#07111F]">Exhibit at {{ fair.name }}</h2>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Ask us about stands, packages and availability.</p>
+          <a href="{% url 'contact' %}?service=exhibit_abroad&fair={{ fair.slug }}#contact-form" class="mt-5 w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-brand-accent text-[#07111F] font-bold text-sm">Ask about a stand &rarr;</a>
+        {% else %}
+          <span class="inline-block text-xs font-bold text-brand-copper uppercase tracking-[0.22em]">Free information pack</span>
+          <h2 class="mt-2 font-display text-2xl font-bold text-[#07111F] leading-tight">Get the full brochure</h2>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed"><span>Brochure, floor plan and prices, sent to your inbox.</span> <span>Booking through us does not add to your price.</span></p>
+          {% if fair.booking_notice %}<p class="mt-3 rounded-xl bg-amber-50 border border-brand-copper/30 px-3 py-2 text-xs font-semibold text-[#7a4a12] leading-relaxed">{{ fair.booking_notice }}</p>{% endif %}
+          <form method="post" action="{% url 'trade_fair_detail' slug=fair.slug %}#get-brochure" class="mt-5 space-y-3.5" novalidate>
+            {% csrf_token %}
+            <div class="sr-only" aria-hidden="true">{{ lead_form.website_url }}</div>
+            {{ lead_form.form_started_at }}
+            {% if lead_form.non_field_errors or lead_form.form_started_at.errors %}
+              <div class="rounded-xl border bg-red-50 p-3 text-xs text-red-700">{{ lead_form.non_field_errors|join:" " }} {{ lead_form.form_started_at.errors|join:" " }}</div>
+            {% endif %}
+            {% include "website/partials/pool_field.html" with f=lead_form.full_name %}
+            {% include "website/partials/pool_field.html" with f=lead_form.company_name %}
+            {% include "website/partials/pool_field.html" with f=lead_form.email %}
+            {% include "website/partials/pool_field.html" with f=lead_form.country %}
+            {% include "website/partials/pool_field.html" with f=lead_form.stand_size %}
+            {% include "website/partials/pool_field.html" with f=lead_form.phone %}
+            <div class="rounded-xl border bg-[#F7F2EA] p-3 {% if lead_form.consent.errors %}border-red-300 bg-red-50{% endif %}">
+              <div class="flex items-start gap-2.5">
+                <div class="pt-0.5">{{ lead_form.consent }}</div>
+                <div>
+                  <label for="{{ lead_form.consent.id_for_label }}" class="text-xs text-slate-600 leading-relaxed">{{ lead_form.consent.label }}</label>
+                  <p class="text-xs text-slate-500 mt-1">Details in our <a href="{% url 'legal_page' key='datenschutz' %}" class="underline hover:text-[#07111F]">privacy policy</a>.</p>
+                  {% if lead_form.consent.errors %}<p class="text-xs text-red-600 mt-1">{{ lead_form.consent.errors|join:", " }}</p>{% endif %}
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-brand-accent text-[#07111F] font-bold text-sm shadow-glow">Send me the brochure &rarr;</button>
+            <p class="text-center text-xs text-slate-400">No newsletter. Your details stay with us.</p>
+          </form>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+
+  {% if others %}
+  <div class="mt-16 reveal">
+    <p class="text-xs font-bold text-brand-copper uppercase tracking-[0.22em] mb-4">Other upcoming events</p>
+    <div class="grid md:grid-cols-3 gap-5">
+      {% for o in others %}
+        <a href="{% url 'trade_fair_detail' slug=o.slug %}" class="rounded-3xl border bg-white p-6 hover:-translate-y-1 hover:shadow-soft transition">
+          <p class="text-sm font-bold text-brand-copper">{{ o.date_label }}</p>
+          <h3 class="font-display font-bold text-lg text-[#07111F] mt-1">{{ o.name }}</h3>
+          <p class="text-sm text-slate-500">{{ o.place_label }}</p>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <p class="mt-12 text-xs text-slate-500 leading-relaxed max-w-4xl">Event information{% if fair.materials_permission %}, logo and materials{% endif %} provided by the organiser{% if fair.materials_permission %} and used with permission{% endif %}.{% if fair.our_role %} For this event TradeGate Consultants acts as: {{ fair.our_role }}.{% endif %} Dates and prices are set by the organiser and can change.</p>
+</section>
+
+{# Mobile: the lead form is always one tap away #}
+{% if lead_form and not brochure_state %}
+<div class="pe-mobile-cta lg:hidden fixed inset-x-0 bottom-0 z-40 p-3 bg-white/95 backdrop-blur border-t" data-mobile-cta>
+  <a href="#get-brochure" class="flex w-full items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-brand-accent text-[#07111F] font-bold text-sm">Get the brochure &rarr;</a>
+</div>
+{% endif %}
+
+{# Full-screen viewer #}
+<div class="pe-lightbox tg-protect hidden" data-lightbox role="dialog" aria-modal="true" aria-label="{{ fair.name }}">
+  <button type="button" class="pe-lb-close" data-close aria-label="Close">&times;</button>
+  <button type="button" class="pe-lb-arrow left-2 sm:left-5" data-lb-prev aria-label="Previous image">&#8249;</button>
+  <div class="pe-lb-stage"><img src="" alt="" data-lb-img draggable="false"><span class="absolute inset-0" aria-hidden="true"></span></div>
+  <button type="button" class="pe-lb-arrow right-2 sm:right-5" data-lb-next aria-label="Next image">&#8250;</button>
+  <p class="pe-lb-caption" data-lb-caption></p>
+</div>
+
+<style>
+  .no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+  .pe-tab { white-space: nowrap; border-radius: 999px; padding: .6rem 1.05rem; font-size: .88rem; font-weight: 700; color: #475569; border: 1px solid #e2e8f0; background: #fff; transition: all .15s; }
+  .pe-tab:hover { color: #07111F; border-color: #D6B36A; }
+  .pe-tab.is-active { background: #07111F; color: #fff; border-color: #07111F; }
+  .pe-arrow { position: absolute; top: 50%; transform: translateY(-50%); height: 2.6rem; width: 2.6rem; border-radius: 999px; background: rgba(7,17,31,.78); color: #fff; font-size: 1.7rem; line-height: 1; display: flex; align-items: center; justify-content: center; }
+  .pe-arrow:hover { background: #07111F; }
+  .pe-thumb { flex: 0 0 auto; height: 4.2rem; width: 5.6rem; border-radius: .75rem; overflow: hidden; border: 2px solid transparent; opacity: .65; background: #f1f5f9; transition: all .15s; }
+  .pe-thumb.is-active, .pe-thumb:hover { opacity: 1; border-color: #D6B36A; }
+  .tg-protect, .tg-protect img { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+  .pe-lightbox { position: fixed; inset: 0; z-index: 80; background: rgba(4,10,20,.94); display: flex; align-items: center; justify-content: center; padding: 3.5rem 3.5rem 4rem; }
+  .pe-lightbox.hidden { display: none; }
+  .pe-lb-stage { position: relative; max-height: 100%; max-width: 100%; }
+  .pe-lb-stage img { max-height: calc(100vh - 7.5rem); max-width: calc(100vw - 7rem); object-fit: contain; border-radius: .5rem; }
+  .pe-lb-close { position: absolute; top: .8rem; right: 1rem; color: #fff; font-size: 2.2rem; line-height: 1; height: 2.6rem; width: 2.6rem; border-radius: 999px; }
+  .pe-lb-close:hover, .pe-lb-arrow:hover { background: rgba(255,255,255,.12); }
+  .pe-lb-arrow { position: absolute; top: 50%; transform: translateY(-50%); color: #fff; font-size: 2.6rem; height: 3rem; width: 3rem; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+  .pe-lb-caption { position: absolute; bottom: 1.2rem; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.8); font-size: .9rem; }
+  @media (max-width: 1023px) { body:has(.pe-mobile-cta) footer { padding-bottom: 4.5rem; } }
+  @media (max-width: 640px) { .pe-lightbox { padding: 3.5rem .5rem 3.5rem; } .pe-lb-stage img { max-width: calc(100vw - 1rem); } .pe-lb-arrow { top: auto; bottom: .6rem; transform: none; } }
+</style>
+<script>
+(function () {
+  // Tabs: progressive enhancement; #overview / #packages / #materials open the matching tab.
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.pe-tab'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.pe-panel'));
+  function show(id, scroll) {
+    if (!panels.some(function (p) { return p.id === id; })) return false;
+    panels.forEach(function (p) { p.hidden = p.id !== id; });
+    tabs.forEach(function (t) { var on = t.dataset.tab === id; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    if (scroll) { var bar = document.querySelector('.pe-tabs'); if (bar) window.scrollTo({ top: bar.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' }); }
+    return true;
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function (e) { e.preventDefault(); show(t.dataset.tab, true); if (history.replaceState) history.replaceState(null, '', '#' + t.dataset.tab); });
+  });
+  if (panels.length) { if (!show((location.hash || '').slice(1), false)) show(panels[0].id, false); }
+  document.querySelectorAll('a[href="#packages"], a[href="#materials"], a[href="#overview"]').forEach(function (a) {
+    if (a.classList.contains('pe-tab')) return;
+    a.addEventListener('click', function (e) { if (show(a.getAttribute('href').slice(1), true)) e.preventDefault(); });
+  });
+
+  // Image viewer + full-screen view.
+  var viewer = document.querySelector('[data-viewer]');
+  var lb = document.querySelector('[data-lightbox]');
+  if (viewer && lb) {
+    var slides = Array.prototype.slice.call(viewer.querySelectorAll('[data-slide]'));
+    var thumbs = Array.prototype.slice.call(viewer.querySelectorAll('[data-go]'));
+    var i = 0;
+    var lbImg = lb.querySelector('[data-lb-img]'), lbCap = lb.querySelector('[data-lb-caption]');
+    function go(n) {
+      i = (n + slides.length) % slides.length;
+      slides.forEach(function (s, k) { s.classList.toggle('hidden', k !== i); });
+      thumbs.forEach(function (t, k) { t.classList.toggle('is-active', k === i); });
+      viewer.querySelector('[data-caption]').textContent = slides[i].dataset.title;
+      viewer.querySelector('[data-index]').textContent = i + 1;
+      if (!lb.classList.contains('hidden')) fill();
+    }
+    function fill() { var img = slides[i].querySelector('img'); lbImg.src = img.currentSrc || img.src; lbImg.alt = img.alt; lbCap.textContent = slides[i].dataset.title + '  ·  ' + (i + 1) + ' / ' + slides.length; }
+    function open() { fill(); lb.classList.remove('hidden'); document.documentElement.style.overflow = 'hidden'; lb.querySelector('[data-close]').focus(); }
+    function close() { lb.classList.add('hidden'); document.documentElement.style.overflow = ''; }
+    var p = viewer.querySelector('[data-prev]'), n = viewer.querySelector('[data-next]');
+    if (p) p.addEventListener('click', function () { go(i - 1); });
+    if (n) n.addEventListener('click', function () { go(i + 1); });
+    thumbs.forEach(function (t) { t.addEventListener('click', function () { go(parseInt(t.dataset.go, 10)); }); });
+    viewer.querySelector('[data-open]').addEventListener('click', open);
+    lb.querySelector('[data-close]').addEventListener('click', close);
+    lb.querySelector('[data-lb-prev]').addEventListener('click', function (e) { e.stopPropagation(); go(i - 1); });
+    lb.querySelector('[data-lb-next]').addEventListener('click', function (e) { e.stopPropagation(); go(i + 1); });
+    lb.addEventListener('click', function (e) { if (e.target === lb) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (lb.classList.contains('hidden')) return;
+      if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') go(i - 1); else if (e.key === 'ArrowRight') go(i + 1);
+    });
+    var x0 = null;
+    lb.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1)); x0 = null; });
+    if (slides.length < 2) lb.querySelectorAll('[data-lb-prev],[data-lb-next]').forEach(function (b) { b.hidden = true; });
+  }
+  // Organiser material is shared for viewing: no right-click save or dragging.
+  document.querySelectorAll('.tg-protect').forEach(function (el) {
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  });
+
+  // Mobile button hides while the form itself is on screen.
+  var cta = document.querySelector('[data-mobile-cta]'), card = document.getElementById('get-brochure');
+  if (cta && card && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) { cta.style.display = es[0].isIntersecting ? 'none' : ''; }).observe(card);
+  }
+  // After sending, or when the form has errors, bring the form into view.
+  {% if brochure_state or lead_form.errors %}card && card.scrollIntoView({ block: 'start' });{% endif %}
+})();
+</script>

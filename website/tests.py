@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .content import SERVICE_NAV, SERVICE_PAGES
@@ -210,7 +210,8 @@ class ComprehensiveCalendarTests(TestCase):
 class PartnerEventBannerTests(TestCase):
     def _publish(self, slug):
         from .models import TradeFair
-        TradeFair.objects.filter(slug=slug).update(is_published=True, materials_permission=True)
+        # start without the official banner (the seeded banner is tested in PartnerMaterialsTests)
+        TradeFair.objects.filter(slug=slug).update(is_published=True, materials_permission=True, cover_image="")
         return TradeFair.objects.get(slug=slug)
 
     def test_only_two_pending_partner_events_remain(self):
@@ -779,3 +780,240 @@ class ContactProtectionTests(TestCase):
         self.assertIn("15.11.2026", html)
         import html as h
         self.assertIn("+49 (0) 178 1520866", h.unescape(html))
+
+
+
+class PartnerMaterialsTests(TestCase):
+    """Signed agreements 2026-11: both partner events published with materials, never organiser contacts."""
+
+    SLUGS = ("ecowas-aviana-expo-2027", "azerbaijan-mining-expo-2027")
+    FORBIDDEN = ("azerbaijanminingexpo", "thetrueexpo", "introfair", "Intro Exhibition", "True Expo",
+                 "ecowasavianavivexpo", "afpinfo", "aviananigeria", "avianawestafrica", "+90 ", "+234", "@gmail.com")
+
+    def test_both_published_with_germany_notice_for_azerbaijan(self):
+        from .models import TradeFair
+        ame = TradeFair.objects.get(slug="azerbaijan-mining-expo-2027")
+        self.assertTrue(ame.is_published and ame.materials_permission)
+        self.assertIn("Germany start on 1 January 2027", ame.booking_notice)
+        for url in (reverse("home"), reverse("trade_fairs"), reverse("trade_fair_detail", kwargs={"slug": ame.slug})):
+            self.assertContains(self.client.get(url), "Germany start on 1 January 2027")
+        aviana = TradeFair.objects.get(slug="ecowas-aviana-expo-2027")
+        self.assertTrue(aviana.is_published and aviana.materials_permission)
+        self.assertEqual(aviana.booking_notice, "")
+
+    def test_seed_has_no_brochure_pdf_and_images_exist(self):
+        """The repository is public: protected PDFs must never be committed."""
+        from pathlib import Path
+        seed = Path(__file__).resolve().parent / "seed" / "trade-fairs" / "materials"
+        self.assertEqual(list(seed.glob("*.pdf")), [])
+        self.assertTrue((seed / "ame-floor-plan-1.webp").exists())
+        self.assertTrue((seed / "aviana-flyer.webp").exists())
+
+    def test_materials_shown_only_when_checked_for_contacts(self):
+        import tempfile
+        from django.core.files.base import ContentFile
+        from django.test import override_settings
+        from .models import TradeFair, TradeFairMaterial
+        fair = TradeFair.objects.get(slug="ecowas-aviana-expo-2027")
+        fair.materials.all().delete()
+        with tempfile.TemporaryDirectory() as tmp, override_settings(MEDIA_ROOT=tmp):
+            m = TradeFairMaterial(fair=fair, title="Raw organiser flyer", kind="image", contacts_removed=False)
+            m.file.save("raw.webp", ContentFile(b"x"), save=True)
+            url = reverse("trade_fair_detail", kwargs={"slug": fair.slug})
+            self.assertNotContains(self.client.get(url), "Raw organiser flyer")
+            with self.assertRaises(Exception):
+                m.full_clean()
+            m.contacts_removed = True
+            m.save()
+            r = self.client.get(url)
+            self.assertContains(r, "Raw organiser flyer")
+            self.assertContains(r, "Request the documents")
+            fair.materials_permission = False
+            fair.save()
+            self.assertEqual(fair.gallery, [])
+
+    def test_partner_pages_never_show_organiser_contacts(self):
+        for slug in self.SLUGS:
+            body = self.client.get(reverse("trade_fair_detail", kwargs={"slug": slug})).content.decode()
+            for word in self.FORBIDDEN:
+                self.assertNotIn(word, body, f"{word} on {slug}")
+        for url in (reverse("home"), reverse("trade_fairs")):
+            body = self.client.get(url).content.decode()
+            for word in self.FORBIDDEN:
+                self.assertNotIn(word, body)
+
+    def test_kind_and_storage_rules(self):
+        from django.core.exceptions import ValidationError
+        from .models import TradeFair, TradeFairMaterial
+        fair = TradeFair.objects.get(slug="azerbaijan-mining-expo-2027")
+        doc_as_image = TradeFairMaterial(fair=fair, title="x", kind="image", private_file="partner-documents/x.pdf", contacts_removed=True)
+        with self.assertRaises(ValidationError):
+            doc_as_image.clean()
+        doc_public = TradeFairMaterial(fair=fair, title="x", kind="document", file="trade-fairs/materials/x.webp", contacts_removed=True)
+        with self.assertRaises(ValidationError):
+            doc_public.clean()
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class ProtectedBrochureTests(TestCase):
+    """Brochure only by personal, signed, expiring link after leaving details; stamped; never public."""
+
+    SLUG = "azerbaijan-mining-expo-2027"
+
+    def setUp(self):
+        import tempfile
+        from django.core.cache import cache
+        from django.core.files.base import ContentFile
+        from .models import TradeFair, TradeFairMaterial
+        cache.clear()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.private = tempfile.TemporaryDirectory()
+        self.settings_cm = override_settings(MEDIA_ROOT=self.tmp.name, PRIVATE_MEDIA_ROOT=self.private.name)
+        self.settings_cm.enable()
+        self.fair = TradeFair.objects.get(slug=self.SLUG)
+        self.doc = TradeFairMaterial(fair=self.fair, title="Exhibitor prospectus 2027", kind="document",
+                                     contacts_removed=True, is_public=True)
+        self.doc.private_file.save("prospectus.pdf", ContentFile(self._pdf()), save=True)
+
+    def tearDown(self):
+        self.settings_cm.disable()
+        self.tmp.cleanup()
+        self.private.cleanup()
+
+    @staticmethod
+    def _pdf():
+        import io
+        from pypdf import PdfWriter
+        w = PdfWriter()
+        w.add_blank_page(width=600, height=400)
+        w.add_blank_page(width=600, height=400)
+        out = io.BytesIO()
+        w.write(out)
+        return out.getvalue()
+
+    def _post(self, **extra):
+        import time
+        from django.core import signing
+        from .forms import FORM_SALT
+        data = {
+            "form_started_at": signing.dumps(int(time.time()) - 30, salt=FORM_SALT),
+            "website_url": "", "full_name": "Anna Keller", "company_name": "Keller Bergbautechnik GmbH",
+            "email": "anna@keller-bergbau.de", "country": "Germany", "stand_size": "medium",
+            "phone": "", "consent": "on",
+        }
+        data.update(extra)
+        return self.client.post(reverse("trade_fair_detail", kwargs={"slug": self.SLUG}), data)
+
+    def _link(self, mail_body):
+        import re
+        return re.search(r"https?://[^\s]+/brochure/[^\s]+/", mail_body).group(0)
+
+    def test_pdf_stored_outside_public_media(self):
+        import os
+        from django.conf import settings
+        self.assertTrue(self.doc.private_file.path.startswith(self.private.name))
+        self.assertFalse(os.path.commonpath([self.doc.private_file.path, settings.MEDIA_ROOT]) == settings.MEDIA_ROOT)
+        body = self.client.get(reverse("trade_fair_detail", kwargs={"slug": self.SLUG})).content.decode()
+        self.assertNotIn("prospectus.pdf", body)
+        self.assertNotIn("partner-documents", body)
+        self.assertIn("Get the full brochure", body)
+
+    def test_request_creates_lead_and_emails_personal_link(self):
+        from django.core import mail
+        from .models import Inquiry
+        r = self._post()
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("brochure=sent", r["Location"])
+        lead = Inquiry.objects.get(email="anna@keller-bergbau.de")
+        self.assertEqual(lead.source, "materials")
+        self.assertEqual(lead.trade_fair, self.fair)
+        self.assertEqual(len(mail.outbox), 2)
+        to_requester = [m for m in mail.outbox if m.to == ["anna@keller-bergbau.de"]][0]
+        to_us = [m for m in mail.outbox if m.to != ["anna@keller-bergbau.de"]][0]
+        self.assertIn("/brochure/", to_requester.body)
+        self.assertIn("1 January 2027", to_requester.body)
+        self.assertIn("company based in Germany", to_us.body)
+        self.assertIn("Keller Bergbautechnik GmbH", to_us.subject)
+        page = self.client.get(r["Location"])
+        self.assertContains(page, "personal download link")
+
+    def test_download_is_stamped_and_logged(self):
+        import io
+        from django.core import mail
+        from pypdf import PdfReader
+        from .models import DocumentDownload
+        self._post()
+        link = self._link([m for m in mail.outbox if m.to == ["anna@keller-bergbau.de"]][0].body)
+        r = self.client.get(link)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertIn("attachment", r["Content-Disposition"])
+        self.assertIn("no-store", r["Cache-Control"])
+        pdf = PdfReader(io.BytesIO(b"".join(r.streaming_content)))
+        self.assertIn("Keller Bergbautechnik GmbH", pdf.pages[0].extract_text())
+        self.assertIn("Keller Bergbautechnik GmbH", pdf.metadata.subject)
+        self.assertEqual(DocumentDownload.objects.count(), 1)
+
+    def test_tampered_or_expired_link_refused(self):
+        from unittest import mock
+        from django.core import mail
+        self._post()
+        link = self._link([m for m in mail.outbox if m.to == ["anna@keller-bergbau.de"]][0].body)
+        r = self.client.get(link[:-6] + "abcde/")
+        self.assertContains(r, "This link has expired")
+        with mock.patch("website.brochures.LINK_DAYS", 0):
+            import time
+            time.sleep(1.1)
+            r = self.client.get(link)
+        self.assertContains(r, "This link has expired")
+        self.assertNotEqual(r.get("Content-Type"), "application/pdf")
+
+    def test_download_limit(self):
+        from django.core import mail
+        from website import brochures
+        self._post()
+        link = self._link([m for m in mail.outbox if m.to == ["anna@keller-bergbau.de"]][0].body)
+        for _ in range(brochures.MAX_DOWNLOADS):
+            self.assertEqual(self.client.get(link).status_code, 200)
+        self.assertContains(self.client.get(link), "This link has expired")
+
+    def test_honeypot_and_invalid_form_send_nothing(self):
+        from django.core import mail
+        from .models import Inquiry
+        self._post(website_url="http://spam.example")
+        self._post(consent="")
+        self.assertEqual(Inquiry.objects.count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_without_pdf_we_follow_up_personally(self):
+        from django.core import mail
+        self.doc.delete()
+        r = self._post()
+        self.assertIn("brochure=manual", r["Location"])
+        to_us = [m for m in mail.outbox if m.to != ["anna@keller-bergbau.de"]][0]
+        self.assertIn("ACTION: send the brochure", to_us.body)
+
+    def test_german_fair_pages_unchanged(self):
+        from .models import TradeFair
+        g = TradeFair.objects.filter(kind="germany", is_published=True).first()
+        r = self.client.get(reverse("trade_fair_detail", kwargs={"slug": g.slug}))
+        self.assertContains(r, "Request representation")
+        self.assertNotContains(r, "Get the full brochure")
+        self.assertEqual(self.client.post(reverse("trade_fair_detail", kwargs={"slug": g.slug}), {}).status_code, 302)
+
+    def test_admin_pages_with_protected_file(self):
+        from django.contrib.auth import get_user_model
+        from .models import Inquiry
+        admin = get_user_model().objects.create_superuser("boss", "boss@example.com", "pw-123456!x")
+        self.client.force_login(admin)
+        r = self.client.get(reverse("admin:website_tradefair_change", args=[self.fair.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Protected PDF")
+        self.assertNotContains(r, self.private.name)
+        self._post()
+        lead = Inquiry.objects.get(email="anna@keller-bergbau.de")
+        self.assertEqual(self.client.get(reverse("admin:website_inquiry_change", args=[lead.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("admin:website_inquiry_changelist")).status_code, 200)
+
+    def test_robots_blocks_brochure_links(self):
+        self.assertContains(self.client.get("/robots.txt"), "Disallow: /brochure/")

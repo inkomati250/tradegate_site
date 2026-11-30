@@ -17,6 +17,7 @@ urlpatterns = [
     path("trade-fairs/", views.trade_fairs, name="trade_fairs"),
     path("trade-fairs/<slug:slug>/", views.trade_fair_detail, name="trade_fair_detail"),
     path("trade-fairs/<slug:slug>/calendar.ics", views.trade_fair_ics, name="trade_fair_ics"),
+    path("brochure/<str:token>/", views.brochure_download, name="brochure_download"),
 
     # SEO service landing pages
     path("services/<slug:slug>/", views.service_landing, name="service_landing"),
