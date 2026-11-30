@@ -52,6 +52,8 @@ PRIVATE_DIR="${DJANGO_PRIVATE_MEDIA_ROOT:-/srv/tradegate/private}"
 mkdir -p "$PRIVATE_DIR/partner-documents" && chmod 2770 "$PRIVATE_DIR" "$PRIVATE_DIR/partner-documents" || echo "Note: could not prepare $PRIVATE_DIR"
 "$PY" manage.py migrate --noinput
 "$PY" manage.py collectstatic --noinput
+# Tell Bing & co. (IndexNow) about the key pages; never blocks a deploy.
+"$PY" manage.py indexnow || true
 "$PY" manage.py shell -c "from website.models import TradeFair as T; print('Trade fairs published:', T.objects.filter(is_published=True).count())"
 
 # 3. Visitor statistics: refresh the free DB-IP country database monthly (CC BY 4.0, attribution in admin)

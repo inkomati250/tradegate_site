@@ -262,6 +262,10 @@ class TradeFairAdmin(admin.ModelAdmin):
         ("Event", {"fields": ("name", "slug", "kind", "is_published", "show_in_carousel", "order")}),
         ("When and where", {"fields": ("start_date", "end_date", "date_note", "city", "country", "venue", "organiser", "official_url")}),
         ("Content (our own words)", {"fields": ("sectors", "summary", "description", "who_should_exhibit", "who_should_visit", "how_we_help")}),
+        ("Google (search results)", {
+            "description": "How the event appears on Google. The questions and answers are also shown on the event page.",
+            "fields": ("seo_title", "seo_description", "faq_text"),
+        }),
         ("Partner events only: role and permission", {
             "description": "Only tick 'materials permission' once the organiser has confirmed in writing that we may show their event, logo and materials. Partner events stay hidden on the website until both 'materials permission' and 'published' are ticked.",
             "fields": ("our_role", "materials_permission", "booking_notice"),

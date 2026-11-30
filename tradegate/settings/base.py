@@ -141,6 +141,9 @@ SITE_URL = env("DJANGO_SITE_URL", "").rstrip("/")
 # Search engine ownership verification codes (Google Search Console, Bing Webmaster Tools).
 GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION", "")
 BING_SITE_VERIFICATION = env("BING_SITE_VERIFICATION", "")
+# IndexNow (Bing, Yandex, Seznam, Naver; Bing also feeds ChatGPT/Copilot search): tells search engines about
+# changed pages right after a deploy. The key is public by design (served at /<key>.txt).
+INDEXNOW_KEY = env("INDEXNOW_KEY", "9cf41fdc31da0ec1b281ab9990823245")
 MEDIA_URL = "/media/"
 
 STATICFILES_DIRS = [BASE_DIR / "website" / "static"]

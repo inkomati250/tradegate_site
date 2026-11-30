@@ -33,6 +33,13 @@ def robots_txt(request):
     return HttpResponse("\n".join(lines) + "\n", content_type="text/plain")
 
 
+def indexnow_key(request, key):
+    from django.http import Http404
+    if key != settings.INDEXNOW_KEY:
+        raise Http404()
+    return HttpResponse(key, content_type="text/plain")
+
+
 def _static_file(name, content_type):
     """Serve a file from website/static at the site root (Google looks for /favicon.ico)."""
     from pathlib import Path
@@ -66,6 +73,7 @@ urlpatterns = [
 
     # SEO + indexing
     path("robots.txt", robots_txt, name="robots_txt"),
+    path("<str:key>.txt", indexnow_key, name="indexnow_key"),
     path("favicon.ico", favicon, name="favicon"),
     path("site.webmanifest", webmanifest, name="webmanifest"),
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="sitemap"),

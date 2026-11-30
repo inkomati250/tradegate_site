@@ -18,9 +18,9 @@
   {% if page_meta.description %}<meta property="og:description" content="{{ page_meta.description }}">{% endif %}
   <meta property="og:url" content="{% if page_meta.canonical %}{{ page_meta.canonical }}{{ lang_suffix }}{% else %}{{ request.build_absolute_uri }}{% endif %}">
   <meta property="og:image" content="{% if page_meta.og_image %}{{ page_meta.og_image }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'og-default.png' %}{% endif %}">
-  <meta property="og:image:width" content="1200">
+  {% if not page_meta.og_image %}<meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="TradeGate Consultants – Germany and EU market entry, Leipzig">
+  {% endif %}<meta property="og:image:alt" content="{% if page_meta.og_image_alt %}{{ page_meta.og_image_alt }}{% else %}TradeGate Consultants – Germany and EU market entry, Leipzig{% endif %}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ full_title }}">
   {% if page_meta.description %}<meta name="twitter:description" content="{{ page_meta.description }}">{% endif %}

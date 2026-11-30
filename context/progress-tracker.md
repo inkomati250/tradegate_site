@@ -1,6 +1,6 @@
 # TradeGate Website — Progress Tracker
 
-Last updated: 2026-11-30 · Owner: Ivan Nkomati
+Last updated: 2026-11-30 (evening) · Owner: Ivan Nkomati
 
 Update after every meaningful change. Record evidence; do not turn plans into completion claims.
 
@@ -27,6 +27,17 @@ Live on `main` (deploy 2026-11-14 08:06, commit 61fda3f). Live PostgreSQL now at
 - **MAIL-001** (2026-11-15, owner request): info@tradegateconsultants.com replaces ivan.nkomati@tradegateconsultants.com in all stored website text (privacy policy, Impressum, any settings), migration 0030. Phone number in Impressum kept (owner decision: § 5 DDG needs email plus a second fast channel).
 
 - **PRIV-002** (2026-11-15): phone numbers and email addresses on legal pages, footer and About are written as HTML character codes (people see/copy them normally; harvesting bots don't find them); WhatsApp number no longer in page source (base64 in script, QR as image); new `/whatsapp/` page (noindex) for email signatures. Email signature images hosted at /static/website/email/.
+
+## Live 2026-11-30, round 3: SEO for partner events (owner: "be found as high as possible")
+
+- **SEO-004**: new admin fields per trade fair (Google section): `seo_title`, `seo_description`, `faq_text` (Question | Answer per line). Seeded for both partner events (migration 0033 schema, 0034 content, only fills empty fields): titles/descriptions with exhibitor search terms ("Exhibit at …: Stand Prices & Booking", dates, place, price from); 5 questions and answers each, shown in the Overview tab and given to Google as FAQPage data, translated in DE/FR/PT/ES (title pattern + keys in `scripts/i18n_partner_materials.py`; JSON-LD translated server-side).
+  - Event JSON-LD for partner events: images (banner, materials, logo), Offer (url to our packages, TradeGate as seller; no single price figure to avoid misleading per-m² values), never the organiser; `inLanguage` on translated pages.
+  - Event banner as og:image/twitter:image (LinkedIn/WhatsApp previews); og:image size tags only for the default image.
+  - Sitemap: partner events priority 0.9 (German fairs 0.6).
+  - IndexNow: key file `/<INDEXNOW_KEY>.txt`; `manage.py indexnow` submits home, calendar and partner event pages (all languages) to Bing/Yandex/Seznam/Naver after every deploy (never blocks a deploy).
+  - Facts checked 2026-11-30: Google did not yet show any TradeGate page for "Azerbaijan Mining Expo 2027" (results: organiser's LinkedIn, tradefairdates.com, expomap, UzDaily).
+  - **Owner to do:** Search Console → URL inspection → "Request indexing" for both event pages (EN); ask both organisers to list TradeGate with a link to our event page; post the pages on LinkedIn.
+  - 95 tests pass.
 
 ## Live 2026-11-30 (owner go-ahead "update GitHub and the server")
 

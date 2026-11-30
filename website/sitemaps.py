@@ -64,7 +64,10 @@ class LegalPageSitemap(Sitemap):
 
 class TradeFairSitemap(Sitemap):
     changefreq = "weekly"
-    priority = 0.6
+
+    def priority(self, obj):
+        # Partner events are our own offer (lead pages): crawl them first.
+        return 0.9 if obj.kind == "represented" else 0.6
 
     def items(self):
         return TradeFair.objects.filter(is_published=True)

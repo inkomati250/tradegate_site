@@ -1123,6 +1123,10 @@
 [
 "^(.+) logo$",
 "Logótipo \\1"
+],
+[
+"^Exhibit at (.+): Stand Prices & Booking \\| TradeGate Consultants$",
+"Expor na \\1: preços de stand e reserva | TradeGate Consultants"
 ]
 ],
 "coming soon": "em breve",
@@ -1569,5 +1573,30 @@
 "This link has expired": "Este link expirou",
 "Brochure links are personal and valid for a limited time. Request a new link in a few seconds, or write to us and we send it to you directly.": "Os links das brochuras são pessoais e válidos por tempo limitado. Peça um novo link em segundos, ou escreva-nos e enviamo-lo diretamente.",
 "Request a new link →": "Pedir um novo link →",
-"Download link expired": "Link de download expirado"
+"Download link expired": "Link de download expirado",
+"Exhibiting": "Expor",
+"Questions and answers": "Perguntas e respostas",
+"Exhibit at Azerbaijan Mining Expo 2027: Stand Prices & Booking": "Expor na Azerbaijan Mining Expo 2027: preços de stand e reserva",
+"Book a stand at Azerbaijan Mining Expo 2027, 8–10 September, Baku Expo Center. Stands from €480 per m², floor plan, brochure and personal booking support.": "Reserve um stand na Azerbaijan Mining Expo 2027, 8–10 de setembro, Baku Expo Center. Stands a partir de 480 € por m², planta, brochura e apoio pessoal à reserva.",
+"Exhibit at ECOWAS Aviana Expo 2027: Stand Prices & Booking": "Expor na ECOWAS Aviana Expo 2027: preços de stand e reserva",
+"Book a stand at ECOWAS Aviana West Africa International Expo 2027, 22–24 June, Ibadan, Nigeria: poultry, feed, livestock, AgriTech. Stands from US$ 2,650.": "Reserve um stand na ECOWAS Aviana West Africa International Expo 2027, 22–24 de junho, Ibadan, Nigéria: avicultura, rações, pecuária, AgriTech. Stands desde 2.650 US$.",
+"When and where is Azerbaijan Mining Expo 2027?": "Quando e onde decorre a Azerbaijan Mining Expo 2027?",
+"8–10 September 2027 at Baku Expo Center in Baku, Azerbaijan: three days of exhibition, conference programme and B2B meetings for mining, heavy equipment and mineral processing.": "De 8 a 10 de setembro de 2027 no Baku Expo Center, em Baku, Azerbaijão: três dias de exposição, conferências e reuniões B2B para mineração, equipamento pesado e processamento mineral.",
+"How much does a stand cost at Azerbaijan Mining Expo 2027?": "Quanto custa um stand na Azerbaijan Mining Expo 2027?",
+"Space only costs €480 per m² indoors and €195 per m² outdoors. Built stands cost €540 (standard), €660 (premium) and €795 (show-ready) per m², each plus a €495 administration fee. Sponsorship and branding start at €1,250. These are the organiser's prices; booking through TradeGate does not add to them.": "Só espaço custa 480 € por m² no interior e 195 € por m² no exterior. Stands montados custam 540 € (standard), 660 € (premium) e 795 € (chave na mão) por m², mais 495 € de taxa administrativa. Patrocínio e branding desde 1.250 €. São os preços do organizador; reservar através da TradeGate não os aumenta.",
+"How do I book a stand at Azerbaijan Mining Expo 2027?": "Como reservo um stand na Azerbaijan Mining Expo 2027?",
+"Request the brochure or ask about a stand on this page. We check availability, explain the options, send you the application form and exhibitor contract and submit them to the organiser for you.": "Peça a brochura ou pergunte por um stand nesta página. Verificamos a disponibilidade, explicamos as opções, enviamos o formulário e o contrato de expositor e entregamo-los ao organizador por si.",
+"Can companies from Germany exhibit at Azerbaijan Mining Expo 2027?": "Empresas da Alemanha podem expor na Azerbaijan Mining Expo 2027?",
+"Yes. Sales activities for companies based in Germany start on 1 January 2027. Until then we are happy to answer your questions and prepare your participation. Companies from other countries can book now.": "Sim. As vendas a empresas sediadas na Alemanha começam a 1 de janeiro de 2027. Até lá, respondemos às suas perguntas e preparamos a sua participação. Empresas de outros países podem reservar já.",
+"Who should exhibit at Azerbaijan Mining Expo 2027?": "Quem deve expor na Azerbaijan Mining Expo 2027?",
+"Makers of mining machinery and heavy equipment, suppliers for drilling, crushing and mineral processing, automation and mine safety providers, and engineering companies that want to reach Azerbaijan's 2027–2030 mining programme and buyers from the Caspian region.": "Fabricantes de máquinas de mineração e equipamento pesado, fornecedores de perfuração, britagem e processamento mineral, empresas de automação e segurança mineira e de engenharia que querem chegar ao programa mineiro 2027–2030 do Azerbaijão e aos compradores da região do Cáspio.",
+"When and where is ECOWAS Aviana Expo 2027?": "Quando e onde decorre a ECOWAS Aviana Expo 2027?",
+"22–24 June 2027 at the International Conference Centre of the University of Ibadan in Ibadan, Nigeria. 2027 is the 11th edition of the expo.": "De 22 a 24 de junho de 2027 no International Conference Centre da Universidade de Ibadan, em Ibadan, Nigéria. 2027 é a 11.ª edição da feira.",
+"How much does a stand cost at ECOWAS Aviana Expo 2027?": "Quanto custa um stand na ECOWAS Aviana Expo 2027?",
+"International exhibitors pay US$ 2,650 for a 9 m² built-up stand, US$ 3,600 for 12 m² and US$ 5,300 for 18 m² in Halls B, C, E and the Gallery (Hall A costs slightly more). Sponsorship packages cost US$ 9,500 to 18,500. These are the organiser's prices; booking through TradeGate does not add to them.": "Os expositores internacionais pagam 2.650 US$ por um stand montado de 9 m², 3.600 US$ por 12 m² e 5.300 US$ por 18 m² nos pavilhões B, C, E e na galeria (o pavilhão A custa um pouco mais). Os pacotes de patrocínio custam de 9.500 a 18.500 US$. São os preços do organizador; reservar através da TradeGate não os aumenta.",
+"Which sectors exhibit at ECOWAS Aviana Expo?": "Que setores expõem na ECOWAS Aviana Expo?",
+"Poultry, livestock, animal feed, dairy, aquaculture, agricultural machinery, AgriTech, food processing, seeds and fertiliser, and veterinary products.": "Avicultura, pecuária, rações, lacticínios, aquacultura, máquinas agrícolas, AgriTech, processamento alimentar, sementes e fertilizantes, e produtos veterinários.",
+"How do I book a stand at ECOWAS Aviana Expo 2027?": "Como reservo um stand na ECOWAS Aviana Expo 2027?",
+"Why exhibit at ECOWAS Aviana Expo?": "Porquê expor na ECOWAS Aviana Expo?",
+"Nigeria is the largest agricultural market in West Africa. The expo brings producers, buyers, distributors and agencies from across the ECOWAS region to one place: a fast way to find importers and distributors in Nigeria and West Africa.": "A Nigéria é o maior mercado agrícola da África Ocidental. A feira reúne produtores, compradores, distribuidores e agências de toda a região da CEDEAO: uma forma rápida de encontrar importadores e distribuidores na Nigéria e na África Ocidental."
 }

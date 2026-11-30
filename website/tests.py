@@ -1017,3 +1017,61 @@ class ProtectedBrochureTests(TestCase):
 
     def test_robots_blocks_brochure_links(self):
         self.assertContains(self.client.get("/robots.txt"), "Disallow: /brochure/")
+
+
+
+class PartnerEventSeoTests(TestCase):
+    AME = "azerbaijan-mining-expo-2027"
+
+    def _jsonld(self, body, kind):
+        import json, re
+        for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', body, re.S):
+            data = json.loads(raw)
+            if data.get("@type") == kind:
+                return data
+        return None
+
+    def test_title_description_faq_and_event_data(self):
+        r = self.client.get(reverse("trade_fair_detail", kwargs={"slug": self.AME}))
+        body = r.content.decode()
+        self.assertIn("<title>Exhibit at Azerbaijan Mining Expo 2027: Stand Prices &amp; Booking | TradeGate Consultants</title>", body)
+        self.assertIn("Stands from €480 per m²", body)
+        faq = self._jsonld(body, "FAQPage")
+        self.assertEqual(len(faq["mainEntity"]), 5)
+        self.assertIn("How much does a stand cost", body)
+        event = self._jsonld(body, "Event")
+        self.assertEqual(event["startDate"], "2027-09-08")
+        self.assertIn("offers", event)
+        self.assertNotIn("organizer", event)  # never name the organiser of a partner event
+        self.assertIn("trade-fairs/covers/", body)  # banner as social image
+        for word in ("azerbaijanminingexpo", "thetrueexpo", "True Expo"):
+            self.assertNotIn(word, body)
+
+    def test_faq_data_translated(self):
+        body = self.client.get(reverse("trade_fair_detail", kwargs={"slug": self.AME}) + "?lang=de").content.decode()
+        faq = self._jsonld(body, "FAQPage")
+        self.assertIn("Was kostet ein Stand", json_dump(faq))
+        self.assertIn("Standpreise", body)
+
+    def test_sitemap_priority_and_indexnow_key(self):
+        from django.conf import settings
+        xml = self.client.get("/sitemap.xml").content.decode()
+        self.assertIn("/trade-fairs/azerbaijan-mining-expo-2027/</loc>", xml)
+        self.assertIn("<priority>0.9</priority>", xml)
+        r = self.client.get(f"/{settings.INDEXNOW_KEY}.txt")
+        self.assertEqual(r.content.decode(), settings.INDEXNOW_KEY)
+        self.assertEqual(self.client.get("/not-the-key.txt").status_code, 404)
+
+    def test_indexnow_command_dry_run(self):
+        from io import StringIO
+        from django.core.management import call_command
+        out = StringIO()
+        call_command("indexnow", "--dry-run", stdout=out)
+        text = out.getvalue()
+        self.assertIn("azerbaijan-mining-expo-2027/?lang=de", text)
+        self.assertIn("keyLocation", text)
+
+
+def json_dump(data):
+    import json
+    return json.dumps(data, ensure_ascii=False)

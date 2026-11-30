@@ -132,30 +132,64 @@ def _fair_title(fair):
     return f"{name}: Representation & Buyer Meetings"
 
 
-def _fair_schema(request, fair):
+def _abs_media(request, field):
+    try:
+        return request.build_absolute_uri(field.url) if field else ""
+    except Exception:
+        return ""
+
+
+def _tr(lang):
+    from . import i18n
+    data = i18n.load(lang) if lang and lang != "en" else {}
+    return lambda text: data.get(" ".join((text or "").split()), text)
+
+
+def _fair_schema(request, fair, lang="en"):
+    t = _tr(lang)
+    url = request.build_absolute_uri(reverse("trade_fair_detail", kwargs={"slug": fair.slug}))
     data = {
         "@context": "https://schema.org",
         "@type": "Event",
         "name": fair.name,
-        "description": fair.summary,
+        "description": t(fair.seo_description or fair.summary),
         "eventStatus": "https://schema.org/EventScheduled",
         "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-        "description": fair.summary,
-        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-        "eventStatus": "https://schema.org/EventScheduled",
         "location": {
             "@type": "Place",
             "name": fair.venue or fair.city,
             "address": {"@type": "PostalAddress", "addressLocality": fair.city, "addressCountry": fair.country},
         },
-        "url": request.build_absolute_uri(reverse("trade_fair_detail", kwargs={"slug": fair.slug})),
+        "url": url,
     }
+    if lang and lang != "en":
+        data["inLanguage"] = lang
     if fair.start_date:
         data["startDate"] = fair.start_date.isoformat()
         data["endDate"] = (fair.end_date or fair.start_date).isoformat()
     if fair.organiser and not fair.is_represented:
         data["organizer"] = {"@type": "Organization", "name": fair.organiser, "url": fair.public_official_url or None}
-    return json.dumps(data)
+    if fair.is_represented and fair.materials_permission:
+        images = [_abs_media(request, fair.cover_image)] + [_abs_media(request, m.file) for m in fair.viewer_items[:4]]
+        if fair.show_logo:
+            images.append(_abs_media(request, fair.logo))
+        images = [i for i in images if i]
+        if images:
+            data["image"] = images
+        # Prices stay on the page (per m², per package); no single figure here that could mislead.
+        offer = {
+            "@type": "Offer", "url": url + "#packages", "availability": "https://schema.org/InStock",
+            "seller": {"@type": "Organization", "name": "TradeGate Consultants", "url": request.build_absolute_uri("/")},
+        }
+        data["offers"] = offer
+    return json.dumps(data, ensure_ascii=False)
+
+
+def _fair_faq_schema(fair, lang="en"):
+    if not fair.faq_list:
+        return ""
+    t = _tr(lang)
+    return faq_schema([(t(q), t(a)) for q, a in fair.faq_list])
 
 
 def _brochure_request(request, fair, form):
@@ -246,11 +280,14 @@ def trade_fair_detail(request, slug):
         "disclaimer": FAIR_DISCLAIMER,
         "service_nav": SERVICE_NAV,
         "page_meta": {
-            "title": _fair_title(fair),
-            "description": fair.summary,
+            "title": fair.seo_title or _fair_title(fair),
+            "description": fair.seo_description or fair.summary,
             "canonical": request.build_absolute_uri(reverse("trade_fair_detail", kwargs={"slug": slug})),
+            "og_image": _abs_media(request, fair.cover_image) if fair.has_official_banner else "",
+            "og_image_alt": fair.name if fair.has_official_banner else "",
         },
-        "structured_data_json": _fair_schema(request, fair),
+        "structured_data_json": _fair_schema(request, fair, getattr(request, "LANGUAGE_CODE", "en")),
+        "faq_json": _fair_faq_schema(fair, getattr(request, "LANGUAGE_CODE", "en")) if fair.is_represented else "",
         "breadcrumb_json": breadcrumbs(request, ("Trade fair calendar", reverse("trade_fairs")),
                                        (fair.name, reverse("trade_fair_detail", kwargs={"slug": slug}))),
     }

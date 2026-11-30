@@ -392,6 +392,20 @@ class TradeFair(TimeStampedModel):
         help_text="Short note shown under the packages (currency, VAT, validity).",
     )
 
+    seo_title = models.CharField(
+        max_length=70, blank=True, default="",
+        help_text="Google title (about 55 characters, the words exhibitors search for). Empty = automatic. "
+                  "' | TradeGate Consultants' is added automatically.",
+    )
+    seo_description = models.CharField(
+        max_length=170, blank=True, default="",
+        help_text="Google description (about 150 characters): dates, place, price from, what we do. Empty = summary.",
+    )
+    faq_text = models.TextField(
+        blank=True, default="",
+        help_text="Questions and answers on the event page, one per line: Question | Answer. "
+                  "Shown on the page and given to Google as FAQ data.",
+    )
     booking_notice = models.CharField(
         max_length=260, blank=True, default="",
         help_text="Partner events: an important booking condition from the agreement, shown prominently on the event page and cards, "
@@ -491,6 +505,15 @@ class TradeFair(TimeStampedModel):
                 if (m.private_file if kind == "document" else m.file):
                     out.append(m)
         return out
+
+    @property
+    def faq_list(self):
+        rows = []
+        for line in self.faq_text.splitlines():
+            q, sep, a = line.partition("|")
+            if sep and q.strip() and a.strip():
+                rows.append((q.strip(), a.strip()))
+        return rows
 
     @property
     def viewer_items(self):
