@@ -109,6 +109,8 @@ def trade_fairs(request):
     sectors = [name for name, _ in FAIR_CATEGORIES if name in used]
     context = {
         "represented": represented,
+        "next_fairs": sorted((represented[:2] + [f for f in fairs if not f.is_represented])[:4],
+                             key=lambda f: (f.start_date is None, f.start_date or date.max)),
         "months": months,
         "sectors": sectors,
         "disclaimer": FAIR_DISCLAIMER,

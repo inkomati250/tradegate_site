@@ -1,17 +1,33 @@
 {% extends "website/base.html" %}
+{% load website_extras %}
 {% block content %}
 
 <section class="bg-[#07111F] text-white relative overflow-hidden grain">
   <div class="pointer-events-none absolute inset-0">
     <div class="absolute top-0 right-0 h-72 w-72 rounded-full bg-brand-accent/10 blur-3xl"></div>
   </div>
-  <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-20">
-    <div class="max-w-3xl reveal">
+  <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+    <div class="min-w-0 lg:col-span-7 xl:col-span-8 reveal">
       <span class="inline-block text-xs font-bold text-brand-accent uppercase tracking-[0.22em] mb-4">Qualified inquiry</span>
       <h1 class="font-display text-4xl md:text-6xl font-extrabold tracking-tight leading-tight">Tell us your Germany/EU objective.</h1>
       <p class="mt-5 text-white/62 text-lg md:text-xl leading-relaxed">
         Share enough context for a practical reply: your company, sector, target market, timeline and what success should look like.
       </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="#contact-form" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-accent text-[#07111F] font-bold text-sm">Write to us &darr;</a>
+      </div>
+    </div>
+    <div class="min-w-0 lg:col-span-5 xl:col-span-4">
+      <div class="rounded-[2rem] border border-white/10 bg-white/5 p-6 md:p-7 reveal d2">
+        <p class="text-xs font-bold text-brand-accent uppercase tracking-[0.2em] mb-4">Other ways to reach us</p>
+        <div class="flex items-start justify-between gap-4 py-3 border-t border-white/10 first:border-t-0 first:pt-0"><span class="shrink-0 text-sm text-white/50">Reply time</span><span class="text-sm font-semibold text-white text-right">Within 24–48 hours</span></div>
+        <div class="flex items-start justify-between gap-4 py-3 border-t border-white/10 first:border-t-0 first:pt-0"><span class="shrink-0 text-sm text-white/50">Languages</span><span class="text-sm font-semibold text-white text-right">English and German</span></div>
+        <div class="flex items-start justify-between gap-4 py-3 border-t border-white/10 first:border-t-0 first:pt-0"><span class="shrink-0 text-sm text-white/50">Office</span><span class="text-sm font-semibold text-white text-right">Leipzig, Germany</span></div>
+        <div class="mt-5 grid gap-2">
+          {% if wa_link %}<button type="button" data-wa-open class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white text-[#07111F] font-semibold text-sm hover:bg-white/90 transition">Chat on WhatsApp</button>{% endif %}
+          {% if site.primary_email %}<a href="mailto:{{ site.primary_email|obfuscate }}" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 transition text-sm text-white/85">{{ site.primary_email|obfuscate }}</a>{% endif %}
+        </div>
+      </div>
     </div>
   </div>
 </section>

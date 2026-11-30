@@ -28,6 +28,10 @@ Live on `main` (deploy 2026-11-14 08:06, commit 61fda3f). Live PostgreSQL now at
 
 - **PRIV-002** (2026-11-15): phone numbers and email addresses on legal pages, footer and About are written as HTML character codes (people see/copy them normally; harvesting bots don't find them); WhatsApp number no longer in page source (base64 in script, QR as image); new `/whatsapp/` page (noindex) for email signatures. Email signature images hosted at /static/website/email/.
 
+## Ready for owner review 2026-11-30 (not yet live)
+
+- **UI-HERO-001** (owner request: page tops "aligned left, leave much space"): the four pages whose hero had an empty right half now use the same two-column hero as Home, Partner Hub, services and event pages: Trade fair calendar ("Coming up next": both partner events + next German fairs, from the database), About ("At a glance" facts), FAQ ("Ask us directly" with request + WhatsApp), Contact ("Other ways to reach us": reply time, languages, office, WhatsApp, email obfuscated). Text stays left-aligned (readability, consistent with the rest of the site). Mobile: card below the text, no horizontal overflow (checked 390 px on 6 pages). Translations DE/FR/PT/ES. 95 tests pass.
+
 ## Live 2026-11-30, round 3: SEO for partner events (owner: "be found as high as possible")
 
 - **SEO-004**: new admin fields per trade fair (Google section): `seo_title`, `seo_description`, `faq_text` (Question | Answer per line). Seeded for both partner events (migration 0033 schema, 0034 content, only fills empty fields): titles/descriptions with exhibitor search terms ("Exhibit at …: Stand Prices & Booking", dates, place, price from); 5 questions and answers each, shown in the Overview tab and given to Google as FAQPage data, translated in DE/FR/PT/ES (title pattern + keys in `scripts/i18n_partner_materials.py`; JSON-LD translated server-side).
