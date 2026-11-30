@@ -28,7 +28,7 @@ Live on `main` (deploy 2026-11-14 08:06, commit 61fda3f). Live PostgreSQL now at
 
 - **PRIV-002** (2026-11-15): phone numbers and email addresses on legal pages, footer and About are written as HTML character codes (people see/copy them normally; harvesting bots don't find them); WhatsApp number no longer in page source (base64 in script, QR as image); new `/whatsapp/` page (noindex) for email signatures. Email signature images hosted at /static/website/email/.
 
-## Ready for owner review 2026-11-30 (not yet live)
+## Live 2026-11-30 20:55 (owner approved)
 
 - **UI-HERO-001** (owner request: page tops "aligned left, leave much space"): the four pages whose hero had an empty right half now use the same two-column hero as Home, Partner Hub, services and event pages: Trade fair calendar ("Coming up next": both partner events + next German fairs, from the database), About ("At a glance" facts), FAQ ("Ask us directly" with request + WhatsApp), Contact ("Other ways to reach us": reply time, languages, office, WhatsApp, email obfuscated). Text stays left-aligned (readability, consistent with the rest of the site). Mobile: card below the text, no horizontal overflow (checked 390 px on 6 pages). Translations DE/FR/PT/ES. 95 tests pass.
 
