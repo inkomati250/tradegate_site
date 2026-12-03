@@ -22,7 +22,7 @@
 
 ## Checks before every push
 
-1. `DJANGO_SETTINGS_MODULE=tradegate.settings.dev python manage.py test website` (currently 95 tests, all must pass).
+1. `DJANGO_SETTINGS_MODULE=tradegate.settings.dev python manage.py test website` (currently 97 tests, all must pass).
 2. `makemigrations --check --dry-run` clean.
 3. `check --deploy` with prod settings (warnings W004 HSTS and dummy-key W009 are known).
 4. Visual check of the protected pages (see ui-context.md).

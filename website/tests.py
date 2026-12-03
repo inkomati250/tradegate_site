@@ -1075,3 +1075,38 @@ class PartnerEventSeoTests(TestCase):
 def json_dump(data):
     import json
     return json.dumps(data, ensure_ascii=False)
+
+
+class ImpressumBusinessIdTests(TestCase):
+    """Migration 0035 adds the W-IdNr. after the small-business VAT sentence, DE and EN."""
+
+    TEXT = (
+        "Umsatzsteuer:\r\nAls Kleinunternehmer im Sinne von § 19 UStG wird keine Umsatzsteuer berechnet.\r\n\r\n"
+        "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV:\r\nIvan Nkomati\r\n\r\n"
+        "VAT:\r\nAs a small business under § 19 UStG (German Small Business Regulation), no VAT is charged.\r\n\r\n"
+        "Responsible for content under § 18 para. 2 MStV:\r\nIvan Nkomati"
+    )
+
+    def _mod(self):
+        import importlib
+        return importlib.import_module("website.migrations.0035_impressum_business_id")
+
+    def test_inserts_both_languages_once(self):
+        out = self._mod().add_business_id(self.TEXT)
+        self.assertEqual(out.count("DE466155370-00001"), 2)
+        self.assertIn(
+            "berechnet.\r\n\r\nWirtschafts-Identifikationsnummer (§ 139c AO):\r\nDE466155370-00001\r\n\r\nVerantwortlich", out
+        )
+        self.assertIn(
+            "no VAT is charged.\r\n\r\nBusiness identification number (Wirtschafts-Identifikationsnummer, § 139c AO):"
+            "\r\nDE466155370-00001\r\n\r\nResponsible", out
+        )
+        # Re-running changes nothing; everything else is kept.
+        self.assertEqual(self._mod().add_business_id(out), out)
+        self.assertEqual(out.replace(
+            "\r\n\r\nWirtschafts-Identifikationsnummer (§ 139c AO):\r\nDE466155370-00001", "").replace(
+            "\r\n\r\nBusiness identification number (Wirtschafts-Identifikationsnummer, § 139c AO):\r\nDE466155370-00001", ""),
+            self.TEXT)
+
+    def test_unknown_text_left_alone(self):
+        self.assertEqual(self._mod().add_business_id("Something else entirely."), "Something else entirely.")

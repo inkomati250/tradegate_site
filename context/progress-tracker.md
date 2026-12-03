@@ -28,6 +28,14 @@ Live on `main` (deploy 2026-11-14 08:06, commit 61fda3f). Live PostgreSQL now at
 
 - **PRIV-002** (2026-11-15): phone numbers and email addresses on legal pages, footer and About are written as HTML character codes (people see/copy them normally; harvesting bots don't find them); WhatsApp number no longer in page source (base64 in script, QR as image); new `/whatsapp/` page (noindex) for email signatures. Email signature images hosted at /static/website/email/.
 
+## Live 2026-12-03 (owner request: "update it fully")
+
+- **LEGAL-002 Impressum: business ID number.** BZSt letter of 29 Oct 2026 (Drive, Company docs) assigned the Wirtschafts-Identifikationsnummer **DE466155370-00001**. As a Kleinunternehmer we have no USt-IdNr., so § 5 Abs. 1 Nr. 6 DDG requires the W-IdNr. in the Impressum. Migration 0035 inserts it after the § 19 UStG sentence in the German and English part (nothing else changed; skipped if already there). Shown via `protect_contacts` (character codes in the source, normal text on screen). The tax number (Steuernummer) stays off the website on purpose. 97 tests pass.
+
+## Open (owner decision): calendar date check of 2026-11-30
+
+- **FAIR-002 Date check of the whole calendar** (30 Nov 2026, organiser sites and trade-fair databases): 38 of 39 German fairs match. **Control** moved to 11–14 May 2027 (was 27–30 April; organiser site and news of 18 June 2026) → fix prepared but **not live**, waiting for owner go-ahead (or change in admin). **MEDICA 2027** still unconfirmed (sources disagree: 8–11 or 15–18 Nov) → stays "dates to be confirmed". Partner events match the organisers' materials (Aviana 22–24 June, Azerbaijan 8–10 Sept 2027). Re-check dates every few months (FAIR-001).
+
 ## Live 2026-11-30 20:55 (owner approved)
 
 - **UI-HERO-001** (owner request: page tops "aligned left, leave much space"): the four pages whose hero had an empty right half now use the same two-column hero as Home, Partner Hub, services and event pages: Trade fair calendar ("Coming up next": both partner events + next German fairs, from the database), About ("At a glance" facts), FAQ ("Ask us directly" with request + WhatsApp), Contact ("Other ways to reach us": reply time, languages, office, WhatsApp, email obfuscated). Text stays left-aligned (readability, consistent with the rest of the site). Mobile: card below the text, no horizontal overflow (checked 390 px on 6 pages). Translations DE/FR/PT/ES. 95 tests pass.
